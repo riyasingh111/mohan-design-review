@@ -1,0 +1,69 @@
+/* Shared by all five alternative layouts. Colours and fonts are ONLY the brand tokens from css/base.css.
+   This file removes the "floating cards" shell of the locked design so each layout can build its own. */
+
+body.lx { background: var(--bg); --lxw: min(1200px, calc(100% - 64px)); overflow-x: clip; }
+body.lx::before, body.lx::after { display: none; }
+.lx .lx-hero { position: relative; background: none !important; }
+.lx .lx-hero h1 { text-wrap: balance; letter-spacing: -.02em; font-weight: 600; }
+.lx .lx-lede { color: var(--ink-soft); text-wrap: pretty; margin: 0 0 1.3rem; }
+.lx-chap { display: none; }
+.lx-frame { font: inherit; cursor: pointer; }
+.lx button:focus-visible, .lx a:focus-visible { outline: 3px solid var(--sun); outline-offset: 3px; }
+
+@media (min-width: 900px) {
+  .lx .lx-hero h1 { font-size: clamp(2.5rem, 4.5vw, 4.1rem); line-height: 1.04; max-width: 15ch; margin: 0 0 1.1rem; }
+  .lx .lx-lede { font-size: 1.12rem; line-height: 1.6; max-width: 50ch; }
+  .lx .lx-hero .wrap { width: var(--lxw); max-width: none; padding-left: 0; padding-right: 0; }
+  .lx .hx-try { margin-top: .9rem; }
+  .lx .hx-act { backdrop-filter: none; }
+
+  /* sections: flat and full width, content on one measure */
+  .lx .hx-sec.band, .lx .hx-memorial.band, .lx .hx-sup.band { padding: 88px 0 !important; background: var(--bg) !important; position: relative; }
+  .lx .hx-sec > .wrap, .lx .hx-memorial > .wrap, .lx .hx-figsec > .wrap { width: var(--lxw); max-width: none; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; backdrop-filter: none; overflow: visible; }
+  .lx .hx-figsec.band { background: var(--deep) !important; }
+  .lx .hx-sec.band, .lx .hx-memorial.band { overflow-x: clip; }
+  .lx .hx-call, .lx .hx-vctrl .textlink { white-space: nowrap; }
+  .lx .hx-head h2, .lx .hx-fig-head h2 { font-size: clamp(2rem, 3.2vw, 2.9rem); line-height: 1.1; letter-spacing: -.015em; text-wrap: balance; }
+  .lx .hx-up .hx-head h2 { font-size: 1.6rem; }
+  .lx .hx-head p { font-size: 1.04rem; }
+  .lx .hx-ticker { background: var(--surface); padding: 0; border-bottom: 1px solid var(--line); }
+  .lx .hx-ticker .wrap { width: var(--lxw); max-width: none; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; backdrop-filter: none; min-height: 54px; }
+  .lx .hx-stats { padding: 0; }
+  .lx .hx-stats .wrap { width: var(--lxw); max-width: none; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; backdrop-filter: none; }
+  .lx .hx-stats b { font-size: clamp(2.3rem, 3.6vw, 3.3rem); }
+  .lx .hx-triomph { width: var(--lxw); max-width: none; padding: 40px 0; }
+  .lx .hx-banner { padding: 0; background: none; }
+  .lx .hx-banner .hx-slides { width: var(--lxw); max-width: none; box-shadow: none; border-radius: 0; }
+  .lx .hx-foot { border-radius: 0; margin-top: 0; background: var(--deep); }
+  .lx .hx-foot-top .wrap { width: var(--lxw); }
+  .lx .hx-foot-cols, .lx .hx-foot-trust .wrap, .lx .hx-foot-legal .wrap { width: var(--lxw); max-width: none; padding-left: 0; padding-right: 0; }
+  .lx .hx-mapside { min-width: 0; }
+  :is(.lx-family-wall, .lx-one-line, .lx-living-tree) .hx-donor-rail { align-items: flex-start; }
+
+  /* activities can lie flat: the script counts cards from the rail height, we lay them side by side */
+  .lx-flat .hx-vrail, .lx-family-wall .hx-vrail, .lx-eight-windows .hx-vrail, .lx-living-tree .hx-vrail { flex: none; height: 420px; min-height: 0; -webkit-mask: none; mask: none; --c: 3; --gx: 20px; }
+  :is(.lx-family-wall, .lx-eight-windows, .lx-living-tree) .hx-actcard { --w: calc((100% - (var(--c) - 1) * var(--gx)) / var(--c)); width: var(--w); right: auto; height: 100%; grid-template-columns: 1fr; grid-template-rows: 210px 1fr; align-items: start; padding: 0; overflow: hidden; gap: 0;
+    left: calc(var(--pos, 3) * (var(--w) + var(--gx))); transform: none; transition: left 1.1s cubic-bezier(.4,0,.2,1), opacity 1.1s ease; }
+  :is(.lx-family-wall, .lx-eight-windows, .lx-living-tree) .hx-actimg { border-radius: 0; }
+  :is(.lx-family-wall, .lx-eight-windows, .lx-living-tree) .hx-acttxt { padding: 1.1rem 1.2rem; gap: .45rem; }
+  :is(.lx-family-wall, .lx-eight-windows, .lx-living-tree) .hx-acttxt b { font-size: 1.12rem; -webkit-line-clamp: 3; }
+  :is(.lx-family-wall, .lx-eight-windows, .lx-living-tree) .hx-news2 { grid-template-columns: minmax(0, 1fr); gap: 3rem; }
+  /* the programmes panel becomes a wide row: calendar, list, buttons */
+  :is(.lx-family-wall, .lx-eight-windows, .lx-living-tree) .hx-up { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 0 2.4rem; padding: 2rem; align-content: start; }
+  :is(.lx-family-wall, .lx-eight-windows, .lx-living-tree) .hx-up .hx-head { grid-column: 1; }
+  :is(.lx-family-wall, .lx-eight-windows, .lx-living-tree) .hx-cal { grid-column: 2; grid-row: 1 / span 3; }
+  :is(.lx-family-wall, .lx-eight-windows, .lx-living-tree) .hx-up-list { grid-column: 1; margin-top: 0; align-content: start; }
+  :is(.lx-family-wall, .lx-eight-windows, .lx-living-tree) .hx-up-cta { grid-column: 1; align-self: end; max-width: 460px; width: 100%; }
+}
+@media (max-width: 899.98px) {
+  .lx .lx-hero { padding: 26px 0 18px !important; }
+  .lx .lx-hero h1 { font-size: clamp(30px, 8.6vw, 40px); line-height: 1.08; margin: 0 0 12px; }
+  .lx .lx-hero .kicker { display: block; font-size: 13px; margin-bottom: 8px; }
+  .lx .lx-lede { font-size: 16px; line-height: 1.55; }
+  .lx .hx-sec > .wrap, .lx .hx-memorial > .wrap { border-radius: 0; border-width: 0; box-shadow: none; margin: 0; padding: 34px 20px; background: none; }
+  .lx .hx-sec.band, .lx .hx-memorial.band { padding: 0 !important; margin: 0 !important; }
+  .lx .hx-sec .hx-head h2, .lx .hx-memorial .hx-head h2 { font-size: 26px; line-height: 1.14; }
+  .lx .hx-figsec { background: var(--deep) !important; }
+}
+/* visitors who choose a high contrast theme get plain, solid grounds */
+html[data-theme="contrast"] .lx .hx-sec.band { border-top: 2px solid #000; }
