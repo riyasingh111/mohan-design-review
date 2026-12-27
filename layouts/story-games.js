@@ -1,10 +1,10 @@
 /* Our story: four small games. Each one says one true thing about organ donation, and none plays the same way twice. */
 (function () {
   'use strict';
-  var root = document.documentElement, TELL = 'https://wa.me/?text=' + encodeURIComponent('I have decided to be an organ donor. If that day ever comes, please say yes for me.');
+  var root = document.documentElement, TELL = 'https://wa.me/?text=' + encodeURIComponent('I have decided to be an organ donor. If that day ever comes, please say yes for me.\n\nYou can read about it and pledge too, at MOHAN Foundation: https://www.mohanfoundation.org/');
   var NAMES = { road: 'Green corridor', talk: 'The dinner talk', kite: 'Cut the myths', line: 'One line, eight homes', eyes: 'Cloudy eyes' };
   var HOW = {
-    road: 'A donated heart has only a few hours. Change lanes, avoid the traffic and drive over the green signals.',
+    road: 'A donated heart has only a few hours. Swipe left or right, or use the arrows, to change lanes. Avoid the traffic and drive over the green signals.',
     talk: 'Your family has questions. Pick the answer that is true and kind.',
     kite: 'Tap the kites that carry a myth to cut their strings. Let the true ones fly.',
     eyes: 'For a minute, you saw this page through a cloudy cornea.',
@@ -65,9 +65,9 @@
     function tick(n) {
       if (over) return; var dt = Math.min(.05, (n - (last || n)) / 1000); last = n;
       slow = Math.max(0, slow - dt); fast = Math.max(0, fast - dt); msgT -= dt;
-      var v = slow > 0 ? .35 : fast > 0 ? 1.55 : 1, px = 260 * v * (1 + dist * .35) * dt; y0 += px; dist += v * dt / 36; time -= dt / 56; gap -= px;
+      var v = slow > 0 ? .35 : fast > 0 ? 1.3 : 1, px = 165 * v * (1 + dist * .2) * dt; y0 += px; dist += v * dt / 42; time -= dt / 75; gap -= px;
       if (gap <= 0 && dist < .9) { spawn(); gap = 190 - dist * 30; }
-      x += (X[lane] - x) * Math.min(1, dt * 14);
+      x += (X[lane] - x) * Math.min(1, dt * 10);
       cars = cars.filter(function (c) { c.y += px * (c.k === 'sig' ? 1 : .82); var hit = Math.abs(X[c.l] - x) < 34 && Math.abs(c.y - 350) < (c.k === 'sig' ? 44 : c.k === 'bus' ? 72 : 58); if (hit && c.k === 'sig') { fast = 2.2; msg = 'Green signal!'; msgT = 1; return false; } if (hit) { slow = 1.1; fast = 0; hits++; msg = 'Stuck in traffic'; msgT = 1; return false; } return c.y < H + 90; });
       var m = Math.max(0, Math.round(time * 240)); b.querySelector('.tl').textContent = Math.floor(m / 60) + 'h ' + ('0' + m % 60).slice(-2) + 'm'; b.querySelector('.dl').textContent = Math.min(100, Math.round(dist * 100)) + '%'; b.querySelector('.t').style.width = Math.max(0, time * 100) + '%'; b.querySelector('.d').style.width = Math.min(100, dist * 100) + '%';
       draw();
@@ -77,7 +77,12 @@
     }
     var key = function (e) { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); move(e.key === 'ArrowLeft' ? -1 : 1); } };
     document.addEventListener('keydown', key); b.querySelector('.sg-keys').addEventListener('click', function (e) { var k = e.target.closest('[data-m]'); if (k) move(+k.getAttribute('data-m')); });
-    cv.addEventListener('pointerdown', function (e) { var r = cv.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * W; if (Math.abs(px - x) > 24) move(px < x ? -1 : 1); });
+    /* a swipe changes lane while the finger is still moving; a long swipe crosses two lanes; a plain tap goes towards the finger */
+    var from = null, swiped = false, wide = function () { return cv.getBoundingClientRect().width * .15; };
+    cv.addEventListener('pointerdown', function (e) { from = e.clientX; swiped = false; try { cv.setPointerCapture(e.pointerId); } catch (x) {} });
+    cv.addEventListener('pointermove', function (e) { if (from === null) return; var d = e.clientX - from, s = swiped ? wide() * 1.6 : wide(); if (Math.abs(d) >= s) { move(d < 0 ? -1 : 1); from = e.clientX; swiped = true; } });
+    cv.addEventListener('pointerup', function (e) { if (from !== null && !swiped) { var r = cv.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * W; if (Math.abs(px - x) > 24) move(px < x ? -1 : 1); } from = null; });
+    cv.addEventListener('pointercancel', function () { from = null; });
     draw(); raf = requestAnimationFrame(tick);
     return function () { over = true; cancelAnimationFrame(raf); document.removeEventListener('keydown', key); };
   };
@@ -159,16 +164,22 @@
   function haze() {
     if (fog) return;
     var body = document.body, seen = function (s) { return [].filter.call(document.querySelectorAll(s), function (e) { var r = e.getBoundingClientRect(); return r.width > 20 && r.height > 10 && getComputedStyle(e).visibility !== 'hidden' && !e.closest('dialog, .st-stage, [inert]'); }); };
-    var can = FIND.filter(function (f) { return seen(f[1]).length; }), list = [can[rnd(2)]].concat(shuffle(can.slice(2)).slice(0, 2)), at = 0, hint = 0, level = 2, start = Date.now(), over = false;
+    var can = FIND.filter(function (f) { return seen(f[1]).length; }), list = [can[rnd(2)]].concat(shuffle(can.slice(2)).slice(0, 2)), at = 0, hint = 0, found = false, level = 2, start = Date.now(), over = false;
     fog = document.createElement('div'); fog.className = 'sg-fog'; fog.setAttribute('aria-hidden', 'true');
     var p = document.createElement('section'); p.className = 'sg-find'; p.setAttribute('aria-label', 'Cloudy eyes');
-    p.innerHTML = '<p class="do" aria-live="polite" tabindex="-1"></p><p class="hi" aria-live="polite"></p><label><span>How cloudy: <b></b></span><input type="range" min="0" max="4" step="1" value="2"></label><div><button type="button" class="h">Give me a hint</button><button type="button" class="c">Clear my sight</button></div>';
+    p.innerHTML = '<ol aria-hidden="true"><li></li><li></li><li></li></ol><p class="do" aria-live="polite" tabindex="-1"></p><p class="hi" aria-live="polite"></p><label><span>How cloudy: <b></b></span><input type="range" min="0" max="4" step="1" value="2"></label><div><button type="button" class="h">Give me a hint</button><button type="button" class="c">Clear my sight</button><button type="button" class="nx">Next</button></div>';
     body.appendChild(fog); body.appendChild(p); body.classList.add('touring', 'st-hazy');
     var say = p.querySelector('.do'), tip = p.querySelector('.hi'), range = p.querySelector('input');
     function set() { var l = LEVEL[level]; p.querySelector('label b').textContent = l[0]; range.setAttribute('aria-valuetext', l[0]); fog.style.setProperty('--b', l[1] + 'px'); fog.style.setProperty('--m', l[2]); }
-    function ask() { hint = 0; say.innerHTML = '<small>' + (at + 1) + ' of ' + list.length + '</small> Find and tap <b>' + list[at][0] + '</b>'; tip.textContent = at ? 'Yes, that was it.' : 'Scroll the page. Tap what you think it is.'; }
+    function dots() { [].forEach.call(p.querySelectorAll('li'), function (l, i) { l.className = i < at ? 'got' : i === at ? 'now' : ''; l.textContent = i < at ? '✓' : i + 1; }); }
+    function ask() { hint = 0; found = false; p.classList.remove('yes'); fog.classList.remove('rest'); unmark(); dots(); p.classList.remove('new'); void p.offsetWidth; p.classList.add('new'); say.innerHTML = '<small>' + (at + 1) + ' of ' + list.length + '</small> Find and tap <b>' + list[at][0] + '</b>'; tip.textContent = at ? 'This is a new one. Scroll, and tap it when you see it.' : 'Scroll the page. Tap what you think it is.'; }
+    function got(e) {
+      found = true; unmark(); e.classList.add('sg-yes'); at++; dots(); p.classList.remove('new'); p.classList.add('yes'); fog.classList.add('rest'); if (navigator.vibrate) try { navigator.vibrate(60); } catch (x) {}
+      say.innerHTML = '<b>You found it!</b> ' + list[at - 1][0].charAt(0).toUpperCase() + list[at - 1][0].slice(1) + '.'; var left = list.length - at; tip.textContent = left ? (left === 1 ? 'One more thing to find.' : left + ' more things to find.') : 'That was the last one.';
+      var n = p.querySelector('.nx'); n.textContent = left ? 'Find the next one' : 'See clearly again'; n.focus({ preventScroll: true });
+    }
     function near() { return seen(list[at][1]).sort(function (a, b) { var d = function (e) { var r = e.getBoundingClientRect(); return Math.abs(r.top + r.height / 2 - innerHeight / 2); }; return d(a) - d(b); })[0]; }
-    function unmark() { [].forEach.call(document.querySelectorAll('.sg-glow'), function (e) { e.classList.remove('sg-glow'); }); }
+    function unmark() { [].forEach.call(document.querySelectorAll('.sg-glow, .sg-yes'), function (e) { e.classList.remove('sg-glow', 'sg-yes'); }); }
     function help() {
       hint++; var e = near(); if (!e) return; var r = e.getBoundingClientRect(), off = r.top + r.height / 2 - innerHeight / 2, n = Math.round(Math.abs(off) / innerHeight);
       if (hint === 1) tip.textContent = list[at][2];
@@ -185,11 +196,11 @@
     }
     function tap(e) {
       if (p.contains(e.target)) return; e.preventDefault(); e.stopImmediatePropagation(); if (!e.target.closest) return;
-      if (e.target.closest(list[at][1])) { unmark(); at++; if (at === list.length) clear(true); else ask(); return; }
+      if (found) return; var hitEl = e.target.closest(list[at][1]); if (hitEl) { got(hitEl); return; } p.classList.remove('no'); void p.offsetWidth; p.classList.add('no');
       tip.textContent = ['Not that one. Try again.', 'No, something else. Take your time.', 'Close your eyes for a second, then look again.', 'Not quite. A hint might help.'][rnd(4)];
     }
     function esc(e) { if (e.key === 'Escape') { e.preventDefault(); clear(false); } }
-    range.addEventListener('input', function () { level = +range.value; set(); }); p.querySelector('.h').addEventListener('click', help); p.querySelector('.c').addEventListener('click', function () { clear(false); });
+    range.addEventListener('input', function () { level = +range.value; set(); }); p.querySelector('.h').addEventListener('click', help); p.querySelector('.c').addEventListener('click', function () { clear(false); }); p.querySelector('.nx').addEventListener('click', function () { if (at === list.length) clear(true); else { ask(); say.focus({ preventScroll: true }); } });
     setTimeout(function () { addEventListener('click', tap, true); }, 50); addEventListener('keydown', esc, true);
     ask(); void fog.offsetWidth; set(); say.focus({ preventScroll: true });
   }

@@ -54,7 +54,7 @@
   var seen = 'IntersectionObserver' in window, scenes = $$('.st-moment .st-pic');
   if (!seen) scenes.forEach(function (s) { s.classList.add('on'); });
   else {
-    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { $('.st-pic', e.target).classList.toggle('on', e.isIntersecting); }); }, { rootMargin: '-22% 0px -22% 0px' });
+    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting || !narrow.matches) $('.st-pic', e.target).classList.toggle('on', e.isIntersecting); }); }, { rootMargin: narrow.matches ? '0px 0px -12% 0px' : '-22% 0px -22% 0px' });
     $$('.st-moment').forEach(function (m) { io.observe(m); });
     new IntersectionObserver(function (es) { set('away', !es[es.length - 1].isIntersecting); }, { threshold: .15 }).observe(stage);
   }
@@ -92,16 +92,52 @@
   var mb = $('.megabar'), list = mb && $('.wrap > ul', mb);
   if (list) {
     var KEY = 'mf-st-menu', tog = document.createElement('li'); tog.className = 'st-mtog';
-    tog.innerHTML = '<button type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM10 5v14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span></span></button>';
+    tog.innerHTML = '<button type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ln" d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path class="cr" d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span></span></button>';
     list.insertBefore(tog, list.firstChild);
-    var sideMenu = function (on) { document.body.classList.toggle('st-side', on); $('span', tog).textContent = on ? 'Move menu to the top' : 'Menu on the side'; $('button', tog).setAttribute('aria-label', $('span', tog).textContent); $('button', tog).title = on ? '' : 'Menu on the side'; $$('li.open', mb).forEach(function (o) { o.classList.remove('open'); var t = $('.top', o); if (t) t.setAttribute('aria-expanded', 'false'); }); dispatchEvent(new Event('resize')); };
+    var sideMenu = function (on) { document.body.classList.toggle('st-side', on); $('span', tog).textContent = on ? 'Close the side menu' : 'Open the menu at the side'; $('button', tog).setAttribute('aria-expanded', String(on)); $('button', tog).setAttribute('aria-label', $('span', tog).textContent); $('button', tog).title = on ? '' : 'Menu'; $$('li.open', mb).forEach(function (o) { o.classList.remove('open'); var t = $('.top', o); if (t) t.setAttribute('aria-expanded', 'false'); }); dispatchEvent(new Event('resize')); };
     var kept = false; try { kept = localStorage.getItem(KEY) === 'side'; } catch (e) {}
-    sideMenu(kept);
-    $('button', tog).addEventListener('click', function () { var on = !document.body.classList.contains('st-side'); sideMenu(on); try { localStorage.setItem(KEY, on ? 'side' : 'top'); } catch (e) {} });
+    var big = matchMedia('(min-width: 1180px)'); sideMenu(kept && big.matches);
+    $('button', tog).addEventListener('click', function () { var on = !document.body.classList.contains('st-side'); sideMenu(on);
+      /* the menu slides in under the mouse: do not let that open a panel by itself */
+      mb.classList.add('st-quiet'); setTimeout(function () { $$('li.open', mb).forEach(function (o) { o.classList.remove('open'); }); mb.classList.remove('st-quiet'); }, 450); mb.scrollTop = 0;
+      if (big.matches) try { localStorage.setItem(KEY, on ? 'side' : 'top'); } catch (e) {} });
+    document.addEventListener('click', function (e) { if (!big.matches && document.body.classList.contains('st-side') && !mb.contains(e.target)) sideMenu(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !big.matches && document.body.classList.contains('st-side')) { sideMenu(false); $('button', tog).focus(); } });
   }
 
+  /* phone: the menu sits above everything, the two big buttons come after the search, the helpline is the middle of the bottom bar */
+  var drawer = $('#drawer'); if (drawer) document.body.appendChild(drawer);
+  var duo = $('.hx-mh-btns'), under = $('.lx-under'); if (duo && under) { under.appendChild(duo); }
+  var dock = $('.dock'), call = dock && $('.d-call', dock), ask = dock && $('.d-ask', dock); if (call && ask) { $$('a', dock).forEach(function (a) { if (a !== call) dock.insertBefore(a, ask); }); dock.insertBefore(call, ask); }
+  [['.p-homes', '822 42 716 494'], ['.p-table', '762 0 790 570'], ['.p-tree', '770 44 780 546']].forEach(function (v) { var s = $('.st-moment' + v[0] + ' > .st-art'); if (s) { var was = s.getAttribute('viewBox'), set = function () { s.setAttribute('viewBox', narrow.matches ? v[1] : was); }; set(); narrow.addEventListener('change', set); } });
+
+  /* rows that move: a bar underneath shows there is more, how far along you are, and can be dragged */
+  var touch = matchMedia('(hover: none)');
+  $$('.hx-slides, #amb-rail, #donors, #act-stories, .hx-courses, .hx-involve, .hx-promo-track').forEach(function (r) {
+    var b = document.createElement('div'), t = document.createElement('i'), ctrl = r.matches('.hx-slides') && $('.hx-banner-ctrl'), due = false, held = false; b.className = 'st-bar'; b.setAttribute('aria-hidden', 'true'); b.appendChild(t);
+    if (ctrl) ctrl.appendChild(b); else r.parentNode.insertBefore(b, r.nextSibling);
+    var loop = function () { var c = $('.clone', r); return c && c.offsetWidth ? c.offsetLeft - r.children[0].offsetLeft : 0; };
+    var paint = function () { due = false; var L = loop(), all = L || r.scrollWidth, w = Math.max(.12, Math.min(1, r.clientWidth / all)), p = L ? (r.scrollLeft % L) / L : r.scrollLeft / Math.max(1, all - r.clientWidth); b.hidden = !L && r.scrollWidth <= r.clientWidth + 8; t.style.width = w * 100 + '%'; t.style.left = Math.max(0, Math.min(1, p)) * (1 - w) * 100 + '%'; };
+    var soon = function () { if (!due) { due = true; requestAnimationFrame(paint); } };
+    r.addEventListener('scroll', soon, { passive: true }); addEventListener('resize', soon); addEventListener('load', soon); soon(); setTimeout(soon, 800);
+    var drag = function (e) { var q = b.getBoundingClientRect(), L = loop(), w = t.offsetWidth, k = Math.max(0, Math.min(1, (e.clientX - q.left - w / 2) / Math.max(1, q.width - w))); r.dispatchEvent(new Event('pointerdown')); r.scrollTo({ left: k * (L ? L - 1 : r.scrollWidth - r.clientWidth), behavior: 'instant' }); };
+    b.addEventListener('pointerdown', function (e) { held = true; try { b.setPointerCapture(e.pointerId); } catch (x) {} r.classList.add('st-held'); drag(e); }); b.addEventListener('pointermove', function (e) { if (held) drag(e); });
+    ['pointerup', 'pointercancel'].forEach(function (n) { b.addEventListener(n, function () { held = false; r.classList.remove('st-held'); }); });
+    /* a finger is not a mouse: after a touch the row waits a moment, then moves on, instead of stopping for good */
+    if (touch.matches) ['mouseenter', 'focusin'].forEach(function (n) { addEventListener(n, function (e) { if (e.target === r || (n === 'focusin' && r.contains(e.target))) e.stopImmediatePropagation(); }, true); });
+  });
+  var sl = $('.hx-slides'), nx = $('[data-hx-next]'), rest = 0, inView = false;
+  if (sl && nx && seen) {
+    addEventListener('touchstart', function (e) { if (narrow.matches && sl.contains(e.target)) { rest = Date.now() + 5000; e.stopPropagation(); } }, { capture: true, passive: true });
+    new IntersectionObserver(function (es) { inView = es[es.length - 1].isIntersecting; }, { threshold: .5 }).observe(sl);
+    setInterval(function () { if (narrow.matches && inView && !still() && !document.hidden && Date.now() > rest && !sl.classList.contains('st-held') && !$('dialog[open]')) nx.click(); }, 3600);
+  }
+
+  /* the states are a still bar graph now, so the row is no longer something to scroll */
+  var sr = $('#state-rail'); if (sr) { sr.removeAttribute('tabindex'); sr.setAttribute('aria-label', 'Deceased organ donors by state, 2025, as a bar graph'); }
+
   /* two gentle asks to pledge: after meeting the donors, and before leaving. Never both close together. */
-  var TELL = 'https://wa.me/?text=' + encodeURIComponent('I have decided to be an organ donor. If that day ever comes, please say yes for me.');
+  var TELL = 'https://wa.me/?text=' + encodeURIComponent('I have decided to be an organ donor. If that day ever comes, please say yes for me.\n\nYou can read about it and pledge too, at MOHAN Foundation: https://www.mohanfoundation.org/');
   var ASK = [
     ['You just met families who said yes.', 'If someone asked your family tomorrow, would they know your answer?'],
     ['Before you go, leave one thing behind.', 'Two minutes to pledge. Up to eight lives it could reach.']

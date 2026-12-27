@@ -54,7 +54,7 @@ const tree = () => {
 const table = id => {
   let t = take(base['dinner-table'](none), 'under a warm lamp">', '</svg>');
   t = t.replace(/<g transform="translate\((?:176 -20|-116 -18)\)">[\s\S]*?<\/g>/g, '').replace(/<g fill="#F2C14E" opacity="\.9">[\s\S]*?<\/g>/, '').replace(/lxg/g, id)
-    .replace(/<path d="M-600 374h2100[^>]*\/>/, `<path d="M-20 374h1500v24H-20z" fill="#FBF2F2"/><path d="M-20 398h1500v260H-20z" fill="#C1272D"/><path d="M-20 398h1500v12H-20z" fill="#9C1D22"/><g fill="#F2C14E">${Array.from({ length: 21 }, (_, i) => `<path d="M${10 + i * 70} 470l12-14 12 14-12 14z"/>`).join('')}</g>`)
+    .replace(/<path d="M-600 374h2100[^>]*\/>/, `<path d="M-20 374h1500v24H-20z" fill="#FBF2F2"/><path d="M-20 398h1500v260H-20z" fill="#8A5A2E"/><path d="M-20 398h1500v12H-20z" fill="#6B4320"/><g fill="#F2C14E">${Array.from({ length: 21 }, (_, i) => `<path d="M${10 + i * 70} 470l12-14 12 14-12 14z"/>`).join('')}</g>`)
     .replace(/<path d="M-600[^>]*\/>/g, '');
   const say = (k, x, y, w, lines, tip) => { const c = k === 2 ? '#EAF1F8' : k === 3 ? '#F2C14E' : '#fff'; return `<g class="s-say s-say${k}"><path d="M${tip} ${y + 84}l14 30 16-30z" fill="${c}"/><rect x="${x}" y="${y}" width="${w}" height="86" rx="18" fill="${c}"/><text x="${x + 20}" y="${y + 36}">${lines.map((l, i) => `<tspan x="${x + 20}" dy="${i ? 31 : 0}">${l}</tspan>`).join('')}</text></g>`; };
   /* all three lines stay on screen, one under the other, so nobody misses the first one */
@@ -71,7 +71,7 @@ const lines = [
   'M-20 575H724V445H1640'
 ];
 const A = [eight, homes, wall, tree, () => table('sg0')];
-const TELL = 'https://wa.me/?text=' + encodeURIComponent('I have decided to be an organ donor. If that day ever comes, please say yes for me.');
+const TELL = 'https://wa.me/?text=' + encodeURIComponent('I have decided to be an organ donor. If that day ever comes, please say yes for me.\n\nYou can read about it and pledge too, at MOHAN Foundation: https://www.mohanfoundation.org/');
 const cta = l => `<p class="st-cta">${l.map(([h, t, c]) => `<a class="st-go${c ? ' ' + c : ''}" href="${h}"${/^http/.test(h) ? ' target="_blank" rel="noopener"' : ''}>${t}</a>`).join('')}</p>`;
 const T = [
   ['line', 'A goodbye', 'A goodbye can be someone’s beginning.', 'One donor can save up to eight lives. A father back at work, a child back at school.', [['donorcard.html', 'Pledge your organs', ''], [TELL, 'Tell my family', 'o']]],
@@ -125,7 +125,7 @@ const after = (h, x) => { const i = h.lastIndexOf('</section>'); return h.slice(
 const ask = (t, l) => `<div class="st-ask"><p>${t}</p>${cta(l)}</div>`;
 const must = (h, a, b) => { if (!h.includes(a)) throw new Error('art: ' + a); return h.replace(a, () => b); };
 exports.tune = {
-  figures: h => after(inWrap(h, '<div class="st-mf"><h3>Myth or fact?</h3><p>Quick questions, honest answers. <a href="faqs.html">Read the facts</a></p></div>'), toy('road')),
+  figures: h => after(inWrap(h.replace(/<div class="hx-stc"><b data-count="(\d+)">/g, (m, n) => m.replace('"><b', `" style="--v:${(n / Math.max(...[...h.matchAll(/hx-stc"><b data-count="(\d+)"/g)].map(x => +x[1])) * 100).toFixed(1)}%"><b`)), '<div class="st-mf"><h3>Myth or fact?</h3><p>Quick questions, honest answers. <a href="faqs.html">Read the facts</a></p></div>'), toy('road')),
   card: h => after(h, toy('eyes')),
   ambassadors: h => after(must(must(h, '<p>Train online', '<p class="st-one">You can become one among us.</p><p>Train online'), '>Become one</a>', '>Become an ambassador</a>'), toy('kite')),
   happening: h => inWrap(h, ask('<b>Every face in these photos started with one conversation.</b> You can become one among us.', [['organ-donation-ambassador.html', 'Become an ambassador', ''], ['donorcard.html', 'Pledge organs', 'g'], ['volunteer.html', 'Volunteer', 'b']])),

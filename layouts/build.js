@@ -119,7 +119,7 @@ for (const l of L) {
   out = self(out)
     .replace('<body class="hx-home">', `<body class="hx-home lx lx-${l.id}">`)
     .replace('<link rel="icon"', `<link rel="stylesheet" href="layouts/shared.css?v=${V}"><link rel="stylesheet" href="layouts/${l.n}-${l.id}.css?v=${l.n === 6 ? 6 : V}">\n<meta name="robots" content="noindex">\n<link rel="icon"`)
-    .replace('</body>', `<script src="layouts/layouts.js?v=${V}" defer></script>${l.n === 6 ? '<script src="layouts/story.js?v=3" defer></script><script src="layouts/story-games.js?v=2" defer></script>' : ''}\n</body>`);
+    .replace('</body>', `<script src="layouts/layouts.js?v=${V}" defer></script>${l.n === 6 ? '<script src="layouts/story.js?v=4" defer></script><script src="layouts/story-games.js?v=3" defer></script>' : ''}\n</body>`);
   fs.writeFileSync(path.join(root, file), out);
 
   const got = hooks(out.split(`href="${file}"`).join('href="index.html"'));
