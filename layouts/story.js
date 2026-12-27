@@ -113,7 +113,7 @@
 
   /* rows that move: a bar underneath shows there is more, how far along you are, and can be dragged */
   var touch = matchMedia('(hover: none)');
-  $$('.hx-slides, #amb-rail, #donors, #act-stories, .hx-courses, .hx-involve, .hx-promo-track').forEach(function (r) {
+  function barFor(r) {
     var b = document.createElement('div'), t = document.createElement('i'), ctrl = r.matches('.hx-slides') && $('.hx-banner-ctrl'), due = false, held = false; b.className = 'st-bar'; b.setAttribute('aria-hidden', 'true'); b.appendChild(t);
     if (ctrl) ctrl.appendChild(b); else r.parentNode.insertBefore(b, r.nextSibling);
     var loop = function () { var c = $('.clone', r); return c && c.offsetWidth ? c.offsetLeft - r.children[0].offsetLeft : 0; };
@@ -125,7 +125,26 @@
     ['pointerup', 'pointercancel'].forEach(function (n) { b.addEventListener(n, function () { held = false; r.classList.remove('st-held'); }); });
     /* a finger is not a mouse: after a touch the row waits a moment, then moves on, instead of stopping for good */
     if (touch.matches) ['mouseenter', 'focusin'].forEach(function (n) { addEventListener(n, function (e) { if (e.target === r || (n === 'focusin' && r.contains(e.target))) e.stopImmediatePropagation(); }, true); });
-  });
+  }
+  $$('.hx-slides, #amb-rail, #donors, #act-stories, .hx-courses, .hx-involve, .hx-promo-track').forEach(barFor);
+
+  /* transplant centres: one search, one organ list, one row of states with its bar */
+  var of = $('#organ-filter'), mm = $('#map-matches'), tools = $('.hx-maptools');
+  if (of && tools) {
+    var pick = document.createElement('label'); pick.className = 'st-organ'; pick.innerHTML = '<span class="sr-only">Which organ?</span><select>' + $$('button', of).map(function (b) { var o = b.getAttribute('data-organ'); return '<option value="' + o + '">' + (o === 'All' ? 'Any organ' : o) + '</option>'; }).join('') + '</select>';
+    var sel = $('select', pick); tools.insertBefore(pick, of); sel.addEventListener('change', function () { var b = $$('button', of).filter(function (x) { return x.getAttribute('data-organ') === sel.value; })[0]; if (b) b.click(); });
+    var same = function () { var b = $('[aria-pressed="true"]', of); if (b) sel.value = b.getAttribute('data-organ'); }; new MutationObserver(same).observe(of, { subtree: true, attributes: true, attributeFilter: ['aria-pressed'] });
+    var mt = $('.hx-maptoggle'), home = mt && mt.parentNode, spot = mt && mt.nextSibling; if (mt) { var place = function () { if (narrow.matches) tools.appendChild(mt); else home.insertBefore(mt, spot); }; place(); narrow.addEventListener('change', place); }
+  }
+  if (mm) {
+    var keep = 0, dress = function () {
+      var row = $(':scope > div:not(.st-bar)', mm); if (!row || row.hasAttribute('data-barred')) return; row.setAttribute('data-barred', '');
+      var line = $('p', mm); if (line) line.innerHTML = line.innerHTML.replace('have registered transplant centres. Pick one:', 'with transplant centres').replace(/:\s*$/, '');
+      row.scrollLeft = keep; var on = $('[aria-pressed="true"]', row); if (on) { var L = on.offsetLeft - row.offsetLeft; if (L < row.scrollLeft + 10 || L + on.offsetWidth > row.scrollLeft + row.clientWidth - 10) row.scrollLeft = L - 40; } keep = row.scrollLeft;
+      row.addEventListener('scroll', function () { keep = row.scrollLeft; }, { passive: true }); barFor(row);
+    };
+    dress(); new MutationObserver(dress).observe(mm, { childList: true });
+  }
   var sl = $('.hx-slides'), nx = $('[data-hx-next]'), rest = 0, inView = false;
   if (sl && nx && seen) {
     addEventListener('touchstart', function (e) { if (narrow.matches && sl.contains(e.target)) { rest = Date.now() + 5000; e.stopPropagation(); } }, { capture: true, passive: true });

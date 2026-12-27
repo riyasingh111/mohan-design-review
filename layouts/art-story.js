@@ -130,6 +130,6 @@ exports.tune = {
   ambassadors: h => after(must(must(h, '<p>Train online', '<p class="st-one">You can become one among us.</p><p>Train online'), '>Become one</a>', '>Become an ambassador</a>'), toy('kite')),
   happening: h => inWrap(h, ask('<b>Every face in these photos started with one conversation.</b> You can become one among us.', [['organ-donation-ambassador.html', 'Become an ambassador', ''], ['donorcard.html', 'Pledge organs', 'g'], ['volunteer.html', 'Volunteer', 'b']])),
   courses: h => after(inWrap(h.replace(/(<a href="https:\/\/el\.[^>]*>)([\s\S]*?)<\/a>/g, '$1<span class="nb">$2</span></a>'), ask('<b>You do not need a course to save a life.</b> You need two minutes and one honest talk.', [['donorcard.html', 'Pledge organs', 'g']])), toy('line')),
-  centres: h => inWrap(h, ask('<b>Every one of these centres is waiting for someone to say yes.</b>', [['donorcard.html', 'Pledge my organs', 'g'], [TELL, 'Tell my family', 'o']])),
+  centres: h => inWrap(must(h, 'Search a state or organ, or tap the map. See where transplants happen, which body coordinates them, and our team nearby.', 'Pick a state to see what is done there and who to call.'), ask('<b>Every one of these centres is waiting for someone to say yes.</b>', [['donorcard.html', 'Pledge my organs', 'g'], [TELL, 'Tell my family', 'o']])),
   news: h => inWrap(h, ask('<b>The next good story could begin with you.</b>', [['donorcard.html', 'Pledge my organs', 'g']]))
 };
