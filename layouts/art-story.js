@@ -31,7 +31,7 @@ const homes = () => {
 
 const donors = [[6, 'Mrs. Krishna', 'Chakraborti', 'radCD16A'], [10, 'Mr. Ravindra', 'Kumar Mehrotra', 'radD49BE'], [2, 'Mrs. Jacinta', 'Joseph Dabre', 'rad53675'], [7, 'Mr. Ratan', 'Acharjee', 'rad19A64'], [12, 'Shri Sardar', 'Joginder Singh', 'rad098F9']];
 const wall = () => donors.map(([i, a, b, f], k) => {
-  const top = k < 3, cx = top ? 905 + k * 250 : 1030 + (k - 3) * 250, y = top ? 100 : 372, w = top ? 172 : 148, h = top ? 194 : 166, x = cx - w / 2, e = ['#B87A2A', '#FFFFFF', '#C1272D', '#1E7B4F', '#B87A2A'][k];
+  const top = k < 3, cx = top ? 905 + k * 250 : 1030 + (k - 3) * 250, y = top ? 100 : 350, w = top ? 172 : 148, h = top ? 194 : 166, x = cx - w / 2, e = '#6B4E2E';
   return `<g class="s-frame" style="--k:${k};transform-origin:${cx}px 24px" role="button" tabindex="0" data-lx-donor="${i}" aria-label="Read about ${a} ${b}"><rect x="${x + 5}" y="${y + 8}" width="${w}" height="${h}" rx="3" fill="#7A5316" opacity=".22"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="${e}"/><rect x="${x + 9}" y="${y + 9}" width="${w - 18}" height="${h - 18}" fill="#FFFDF7"/><rect x="${x + 18}" y="${y + 18}" width="${w - 36}" height="${h - 36}" fill="#EAF1F8"/><image href="${PH}${f}.jpg" x="${x + 18}" y="${y + 18}" width="${w - 36}" height="${h - 36}" preserveAspectRatio="xMidYMin slice"/><text x="${cx}" y="${y + h + 24}">${a}<tspan x="${cx}" dy="22">${b}</tspan></text></g>`;
 }).join('');
 
@@ -64,7 +64,7 @@ const table = id => {
 const lines = [
   'M-20 520H600' + beat(80) + beat(50) + 'H1120',
   'M-20 575H830V90H900V50H970V90H1530V575H1640',
-  'M-20 24H905L825 102H985L905 24H1030V374V24H1155L1075 102H1235L1155 24H1280V374V24H1405L1325 102H1485L1405 24H1640',
+  'M-20 24H905L825 102H985L905 24H1030V352V24H1155L1075 102H1235L1155 24H1280V352V24H1405L1325 102H1485L1405 24H1640',
   'M-20 594C300 594 620 580 860 560C1040 548 1340 542 1640 572',
   'M-20 575H724V445H1640'
 ];
@@ -110,7 +110,7 @@ const moment = (id, cls, art, h, p, l, extra) => `<section class="st-moment p-${
 exports.before = {
   memorial: () => moment('', 'homes', homes(), 'Then one family says yes.', 'Somewhere across the city, the lights come back on, one home at a time.', [['#memorial', 'Meet the families who said yes', ''], ['donorcard.html', 'Pledge organs', 'g']]),
   card: () => moment('lx-talk', 'table', table('sg1'), 'It can start at your table.', 'Say it once, in your own words. Your family will remember it when it matters.', [['faqs.html', 'Answers to their questions', ''], ['donorcard.html', 'Pledge organs', 'g']], toy('talk')),
-  involve: () => moment('lx-grow', 'tree', tree(), 'Every hand helps it grow.', 'Pledge, give, volunteer, or simply tell one more person.', [['help.html', 'Donate funds', ''], ['donorcard.html', 'Pledge organs', 'g'], ['volunteer.html', 'Volunteer', 'b']])
+  involve: () => moment('lx-grow', 'tree', tree(), 'Every hand helps it grow.', 'Pledge, give, volunteer, or simply tell one more person.', [['donorcard.html', 'Pledge organs', 'g'], ['help.html', 'Donate funds', ''], ['volunteer.html', 'Volunteer', 'b']])
 };
 
 /* the same face twice: once through a cloudy cornea, once clear. A clear spot wanders over it, or follows the visitor. */

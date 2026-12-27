@@ -152,7 +152,7 @@
     ['a child on a swing', '.st-moment.p-tree .st-art', 'Look under a very big green tree.'],
     ['a family at dinner', '.st-moment.p-table .st-art', 'Look for one red lamp in a blue room.'],
     ['a building at night', '.st-moment.p-homes .st-art', 'Look for small yellow windows on dark blue.'],
-    ['a portrait with marigolds', '#memorial .hx-donor-rail', 'Look for orange garlands on a cream wall.'],
+    ['the donor portraits', '#memorial .hx-donor-rail', 'Look for framed faces in a row, on a quiet pale wall.'],
     ['her face', '.st-eye', 'She is smiling, in a red sari, under a yellow sun.']
   ];
   var fog = null;
