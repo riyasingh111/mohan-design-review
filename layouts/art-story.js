@@ -18,7 +18,7 @@ const eight = () => `<defs><pattern id="st-mm" width="10" height="10" patternUni
   }).join('') + '<circle class="s-node" cx="1120" cy="520" r="11"/>';
 
 const homes = () => {
-  const names = ['Heart', 'Lung', 'Lung', 'Liver', 'Kidney', 'Kidney', 'Pancreas', 'Intestine'];
+  const names = ['Heart', 'Left lung', 'Right lung', 'Liver', 'Left kidney', 'Right kidney', 'Pancreas', 'Intestine'];
   const w = [...base['eight-windows'](none).matchAll(/<svg viewBox="0 0 100 100"[^>]*>([\s\S]*?)<\/svg>/g)].map(m => m[1]);
   if (w.length !== 8) throw new Error('art: windows');
   let stars = '', seed = 11; const r = () => (seed = seed * 16807 % 2147483647) / 2147483647;
@@ -42,7 +42,9 @@ const tree = () => {
     .replace(/<g class="lx-lamp"[\s\S]*?<\/g>/g, m => { lamps.push(m.replace(/d="M(\d+) (\d+)v(\d+)"/, (_, x, y, v) => `d="M${x} ${y - 170}v${+v + 170}"`)); return ''; })
     .replace('M560 330L548 612M610 330L598 612', 'M561 296L548 612M611 296L598 612');
   if (lamps.length !== 8) throw new Error('art: lamps');
-  lamps[3] = `<g transform="translate(24)">${lamps[3]}</g>`; lamps[7] = `<g transform="translate(0 20)">${lamps[7]}</g>`;
+  /* a pair is two lives, so each one says which side it is */
+  [[1, 'Left', 'lung'], [2, 'Right', 'lung'], [4, 'Left', 'kidney'], [5, 'Right', 'kidney']].forEach(([i, a, b]) => { const was = lamps[i]; lamps[i] = was.replace(/<text x="(\d+)" y="(\d+)">[^<]*<\/text>/, (_, x, y) => `<text x="${x}" y="${y}">${a}<tspan x="${x}" dy="23">${b}</tspan></text>`); if (lamps[i] === was) throw new Error('art: lamp label'); });
+  lamps[3] = `<g transform="translate(24)">${lamps[3]}</g>`; lamps[7] = `<g transform="translate(0 20)">${lamps[7]}</g>`; lamps[5] = `<g transform="translate(6 -26)">${lamps[5]}</g>`;
   /* the lamps hang behind the leaves, so every string comes out of the tree */
   const at = t.lastIndexOf('<', t.indexOf('#17633F'));
   t = (t.slice(0, at) + lamps.join('') + t.slice(at)).replace(/class="lx-/g, 'class="s-');
