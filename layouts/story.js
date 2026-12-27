@@ -1,0 +1,125 @@
+/* Our story: the line bends from one theme into the next, and the themes return as you scroll */
+(function () {
+  'use strict';
+  var $ = function (s, c) { return (c || document).querySelector(s); }, $$ = function (s, c) { return Array.prototype.slice.call((c || document).querySelectorAll(s)); };
+  var root = document.documentElement, hero = $('.lx-hero'), stage = $('.st-stage'); if (!stage) return;
+  var still = function () { return root.getAttribute('data-motion') === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches; };
+  var TIME = [8000, 8000, 9000, 8000, 11000];                      /* how long each theme stays, in milliseconds */
+
+  /* a phone shows the picture side of the canvas */
+  var art = $('.st-art', stage), narrow = matchMedia('(max-width: 899.98px)');
+  var fit = function () { art.setAttribute('viewBox', narrow.matches ? '760 4 800 575' : '0 0 1600 620'); }; fit(); narrow.addEventListener('change', fit);
+
+  /* the line: every shape is measured at the same number of points, so one can bend into another */
+  var line = $('.st-line'), shapes = line.getAttribute('data-shapes').split('|'), N = 420, small = line.getAttribute('data-small'); if (narrow.matches) { shapes[0] = small; $('#st-ecg .live').setAttribute('offset', '.61'); $('#st-ecg .gone').setAttribute('offset', '.615'); }
+  var pts = shapes.map(function (d) {
+    var p = document.createElementNS('http://www.w3.org/2000/svg', 'path'), a = [], i, q, L; p.setAttribute('d', d); L = p.getTotalLength();
+    for (i = 0; i <= N; i++) { q = p.getPointAtLength(L * i / N); a.push(q.x, q.y); } return a;
+  }), cur = pts[0].slice(), raf = 0; line.setAttribute('d', shapes[0]);
+  function bend(to) {
+    cancelAnimationFrame(raf);
+    if (still()) { cur = pts[to].slice(); line.setAttribute('d', shapes[to]); return; }
+    var from = cur.slice(), t0 = 0;
+    (function step(now) {
+      if (!t0) t0 = now || performance.now(); var k = Math.min(1, ((now || t0) - t0) / 1150), e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2, d = 'M', i;
+      for (i = 0; i < from.length; i += 2) { cur[i] = from[i] + (pts[to][i] - from[i]) * e; cur[i + 1] = from[i + 1] + (pts[to][i + 1] - from[i + 1]) * e; d += (i ? 'L' : '') + cur[i].toFixed(1) + ' ' + cur[i + 1].toFixed(1); }
+      if (k < 1) { line.setAttribute('d', d); raf = requestAnimationFrame(step); } else line.setAttribute('d', shapes[to]);
+    })();
+  }
+
+  var pics = $$('.st-pic', stage), says = $$('.st-say', stage), steps = $$('[data-st]'), bar = $('.st-steps'), pause = $('.st-pause'), at = 0, timer = 0, left = 0, since = 0;
+  var hold = { off: still(), hover: false, focus: false, away: false, typing: false };
+  function free() { for (var k in hold) if (hold[k]) return false; return !document.hidden && !$('dialog[open]') && !document.body.classList.contains('touring'); }
+  function run() { clearTimeout(timer); if (since) { left -= Date.now() - since; since = 0; } var go = free(); bar.style.setProperty('--run', go ? 'running' : 'paused'); if (go) { since = Date.now(); timer = setTimeout(function () { since = 0; if (free()) show((at + 1) % pics.length); else { left = 600; run(); } }, Math.max(300, left)); } }
+  function show(i, byHand) {
+    line.classList.toggle('draw', i === 0); if (i !== at) { at = i; stage.setAttribute('data-s', i); bend(i); }
+    [pics, says].forEach(function (g) { g.forEach(function (x, k) { x.classList.toggle('on', k === i); if (k === i) x.removeAttribute('inert'); else x.setAttribute('inert', ''); }); });
+    $$('.s-frame', stage).forEach(function (f) { f.setAttribute('tabindex', i === 2 ? '0' : '-1'); });
+    steps.forEach(function (b, k) { b.classList.toggle('past', k < i); if (k === i) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+    left = TIME[i]; since = 0; bar.style.setProperty('--t', TIME[i] + 'ms'); bar.classList.remove('go'); void bar.offsetWidth; if (!still()) bar.classList.add('go'); run();
+  }
+  var set = function (k, v) { if (hold[k] === v) return; hold[k] = v; run(); };
+  steps.forEach(function (b, i) { b.addEventListener('click', function () { show(i, true); }); });
+  var label = function () { pause.setAttribute('aria-pressed', String(hold.off)); pause.setAttribute('aria-label', hold.off ? 'Play the story' : 'Pause the story'); };
+  pause.addEventListener('click', function () { set('off', !hold.off); label(); });
+  if (matchMedia('(hover: hover)').matches) { stage.addEventListener('mouseenter', function () { set('hover', true); }); stage.addEventListener('mouseleave', function () { set('hover', false); }); }
+  hero.addEventListener('focusin', function (e) { set('focus', e.target.matches(':focus-visible') && !e.target.closest('.st-steps')); }); hero.addEventListener('focusout', function () { set('focus', false); });
+  document.addEventListener('visibilitychange', run);
+  var x0 = null, y0 = 0; stage.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  stage.addEventListener('touchend', function (e) { if (x0 === null) return; var dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null; if (Math.abs(dx) > 50 && Math.abs(dx) > 1.6 * Math.abs(dy)) show((at + (dx < 0 ? 1 : pics.length - 1)) % pics.length, true); }, { passive: true });
+  stage.addEventListener('keydown', function (e) { var f = e.target.closest('.s-frame'); if (f && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); f.dispatchEvent(new MouseEvent('click', { bubbles: true })); } });
+  label(); show(0);
+
+  /* scenes further down arrive when you reach them and leave when you pass */
+  var seen = 'IntersectionObserver' in window, scenes = $$('.st-moment .st-pic');
+  if (!seen) scenes.forEach(function (s) { s.classList.add('on'); });
+  else {
+    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { $('.st-pic', e.target).classList.toggle('on', e.isIntersecting); }); }, { rootMargin: '-22% 0px -22% 0px' });
+    $$('.st-moment').forEach(function (m) { io.observe(m); });
+    new IntersectionObserver(function (es) { set('away', !es[es.length - 1].isIntersecting); }, { threshold: .15 }).observe(stage);
+  }
+
+  /* the thread draws itself down the page */
+  var parts = $$('.st-moment, :is(.hx-sec, .hx-memorial):has(> .lx-chap)'), busy = false;
+  function thread() { busy = false; var h = innerHeight * .72; parts.forEach(function (s) { var r = s.getBoundingClientRect(); s.style.setProperty('--p', Math.max(0, Math.min(1, (h - r.top) / r.height)).toFixed(3)); }); }
+  addEventListener('scroll', function () { if (!busy) { busy = true; requestAnimationFrame(thread); } }, { passive: true }); addEventListener('resize', thread); thread();
+
+  /* numbers count again every time you come back to them, from above or below */
+  var fmt = function (n) { return Math.round(n).toLocaleString('en-IN'); };
+  if (seen && !still()) $$('.hx-stats, .hx-fig-nat, #state-rail').forEach(function (g) {
+    var state = 'first';
+    var play = function () { $$('[data-count]', g).forEach(function (b) { var to = +b.getAttribute('data-count'), t0 = 0; (function step(n) { if (state !== 'on') return; if (!t0) t0 = n || performance.now(); var q = Math.min(1, ((n || t0) - t0) / 1600); b.textContent = fmt(to * (1 - Math.pow(1 - q, 3))); if (q < 1) requestAnimationFrame(step); })(); }); };
+    new IntersectionObserver(function (es) {
+      var e = es[es.length - 1];
+      if (e.intersectionRatio >= .3) { if (state === 'off') { state = 'on'; play(); } else if (state === 'first') state = 'seen'; }
+      else if (!e.isIntersecting && state !== 'first') { state = 'off'; $$('[data-count]', g).forEach(function (b) { b.textContent = '0'; }); }
+    }, { threshold: [0, .3] }).observe(g);
+  });
+
+  /* top and bottom of the page, inside the share panel */
+  (function add(tries) {
+    var ul = $('#mft-list'); if (!ul) { if (tries < 40) setTimeout(function () { add(tries + 1); }, 150); return; }
+    var li = document.createElement('li'); li.className = 'st-top';
+    li.innerHTML = '<button type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5M5.5 11.5L12 5l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span></span></button>';
+    ul.insertBefore(li, ul.firstChild);
+    var b = $('button', li), say = $('span', li), low = null;
+    var mark = function () { var d = scrollY > innerHeight * .8; if (d === low) return; low = d; document.body.classList.toggle('st-low', d); say.textContent = d ? 'Back to top' : 'Go to the end'; b.setAttribute('aria-label', say.textContent); };
+    b.addEventListener('click', function () { scrollTo({ top: low ? 0 : document.documentElement.scrollHeight, behavior: still() ? 'auto' : 'smooth' }); });
+    addEventListener('scroll', mark, { passive: true }); mark();
+  })(0);
+
+  /* the menu can sit on top or down the side: the visitor chooses, and we remember */
+  var mb = $('.megabar'), list = mb && $('.wrap > ul', mb);
+  if (list) {
+    var KEY = 'mf-st-menu', tog = document.createElement('li'); tog.className = 'st-mtog';
+    tog.innerHTML = '<button type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM10 5v14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span></span></button>';
+    list.insertBefore(tog, list.firstChild);
+    var sideMenu = function (on) { document.body.classList.toggle('st-side', on); $('span', tog).textContent = on ? 'Move menu to the top' : 'Menu on the side'; $('button', tog).setAttribute('aria-label', $('span', tog).textContent); $('button', tog).title = on ? '' : 'Menu on the side'; $$('li.open', mb).forEach(function (o) { o.classList.remove('open'); var t = $('.top', o); if (t) t.setAttribute('aria-expanded', 'false'); }); dispatchEvent(new Event('resize')); };
+    var kept = false; try { kept = localStorage.getItem(KEY) === 'side'; } catch (e) {}
+    sideMenu(kept);
+    $('button', tog).addEventListener('click', function () { var on = !document.body.classList.contains('st-side'); sideMenu(on); try { localStorage.setItem(KEY, on ? 'side' : 'top'); } catch (e) {} });
+  }
+
+  /* two gentle asks to pledge: after meeting the donors, and before leaving. Never both close together. */
+  var TELL = 'https://wa.me/?text=' + encodeURIComponent('I have decided to be an organ donor. If that day ever comes, please say yes for me.');
+  var ASK = [
+    ['You just met families who said yes.', 'If someone asked your family tomorrow, would they know your answer?'],
+    ['Before you go, leave one thing behind.', 'Two minutes to pledge. Up to eight lives it could reach.']
+  ];
+  var get = function (n) { try { return sessionStorage.getItem(n); } catch (e) { return null; } }, put = function (n, v) { try { sessionStorage.setItem(n, v); } catch (e) {} };
+  var lastBox = 0, pop = document.createElement('dialog'); pop.className = 'st-pop'; pop.setAttribute('aria-labelledby', 'st-pop-h'); document.body.appendChild(pop);
+  setInterval(function () { if ($('dialog[open]')) lastBox = Date.now(); }, 1000);
+  document.addEventListener('click', function (e) { if (e.target.closest('a[href="donorcard.html"]')) put('mf-st-pledged', '1'); }, true);
+  function askNow(i) {
+    if (get('mf-st-ask' + i) || get('mf-st-pledged') || $('dialog[open]') || Date.now() - lastBox < 25000 || document.body.classList.contains('touring') || document.body.classList.contains('ask-open')) return;
+    put('mf-st-ask' + i, '1');
+    pop.innerHTML = '<button type="button" class="st-x" aria-label="Close">×</button><svg viewBox="0 0 320 120" aria-hidden="true"><path class="pl" pathLength="1" d="M0 84h30h13.2c3.5 0 4.4 -7 8.8 -7s5.3 7 8.8 7h6.2l2.2 5.7l4.8 -71.7l5.3 81.8l3.5 -15.8h8.8c6.2 0 7.9 -15 15.8 -15s8.8 15 15 15h11h12c70 0 40-50 76-50" fill="none" stroke="#C1272D" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M286 50s-22-14-22-28a11 11 0 0 1 22-5 11 11 0 0 1 22 5c0 14-22 28-22 28z" fill="#1E7B4F"/></svg><h2 id="st-pop-h">' + ASK[i][0] + '</h2><p>' + ASK[i][1] + '</p><div><a class="st-go g" href="donorcard.html">Pledge my organs</a><a class="st-go o" target="_blank" rel="noopener" href="' + TELL + '">Tell my family</a></div><button type="button" class="st-later">Not now</button>';
+    pop.showModal();
+  }
+  pop.addEventListener('click', function (e) { if (e.target === pop || e.target.closest('.st-x, .st-later')) pop.close(); });
+  if (seen) {
+    var mem = $('#memorial'), was = false; if (mem) new IntersectionObserver(function (es) { var e = es[es.length - 1]; if (e.isIntersecting) was = true; else if (was && e.boundingClientRect.bottom < innerHeight * .3) askNow(0); }, { rootMargin: '-30% 0px 0px 0px' }).observe(mem);
+    var ft = $('.hx-foot'); if (ft) new IntersectionObserver(function (es) { if (es[es.length - 1].isIntersecting) askNow(1); }, { threshold: .25 }).observe(ft);
+  }
+  if (matchMedia('(hover: hover)').matches) document.documentElement.addEventListener('mouseleave', function (e) { if (e.clientY <= 0 && performance.now() > 40000) askNow(1); });
+})();

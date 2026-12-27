@@ -6,6 +6,7 @@ const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..');
 const src = fs.readFileSync(path.join(root, 'index.html'), 'utf8').replace(/\r\n/g, '\n');
 const art = require('./art.js');
+const story = require('./art-story.js');
 const V = 3;
 
 /* ---- cut one element out of the source, from its opening tag to its matching close ---- */
@@ -66,7 +67,10 @@ const L = [
   { n: 3, id: 'dinner-table', name: 'Dinner table', order: 'ticker card stats news banner ambassadors memorial happening courses centres figures involve triomph supporters' },
   { n: 4, id: 'one-line', name: 'One line', order: 'ticker figures memorial card stats banner ambassadors happening courses involve triomph centres news supporters',
     chapters: { figures: 'Someone is waiting', memorial: 'Someone said yes', card: 'Now it is your turn', ambassadors: 'Pass it on', happening: 'Meet us', courses: 'Learn', involve: 'Stand with us', centres: 'Find help near you', news: 'Keep up' } },
-  { n: 5, id: 'living-tree', name: 'Living tree', order: 'banner ticker stats involve memorial ambassadors card happening courses centres figures news triomph supporters' }
+  { n: 5, id: 'living-tree', name: 'Living tree', order: 'banner ticker stats involve memorial ambassadors card happening courses centres figures news triomph supporters' },
+  /* 6 keeps the standard top bars of index.html, the flow of One line, and all five themes in one story */
+  { n: 6, id: 'our-story', name: 'Our story', order: 'ticker figures memorial stats card banner ambassadors happening courses involve triomph centres news supporters',
+    chapters: { figures: 'Someone is waiting', memorial: 'Someone said yes', card: 'Now it is your turn', ambassadors: 'Pass it on', happening: 'See us at work', courses: 'Learn', involve: 'Stand with us', centres: 'Find help near you', news: 'Keep up' } }
 ];
 
 /* every link, id, and control hook, counted, so nothing can go missing quietly */
@@ -92,9 +96,11 @@ for (const l of L) {
   const secs = list.map(k => {
     let h = S[k];
     if (l.chapters && l.chapters[k]) h = h.replace('<div class="wrap', `<p class="lx-chap" aria-hidden="true"><i></i>${l.chapters[k]}</p><div class="wrap`);
+    if (l.n === 6 && story.tune[k]) h = story.tune[k](h);
+    if (l.n === 6 && story.before[k]) h = story.before[k]() + '\n' + h;
     return h;
   }).join('\n\n');
-  const hero = art[l.id](H) + '\n' + S.quick;
+  const hero = (l.n === 6 ? story.hero(H) : art[l.id](H)) + '\n' + S.quick;
   const mainOpen = '<main id="main" class="hx">\n';
   let head, body;
   if (l.n === 2) { head = rail + '\n' + mast; body = mainOpen + hero + '\n' + mega + '\n' + secs + '\n</main>'; }
@@ -112,8 +118,8 @@ for (const l of L) {
   if (l.n === 2) swap(foot, art.roofs() + foot);
   out = self(out)
     .replace('<body class="hx-home">', `<body class="hx-home lx lx-${l.id}">`)
-    .replace('<link rel="icon"', `<link rel="stylesheet" href="layouts/shared.css?v=${V}"><link rel="stylesheet" href="layouts/${l.n}-${l.id}.css?v=${V}">\n<meta name="robots" content="noindex">\n<link rel="icon"`)
-    .replace('</body>', `<script src="layouts/layouts.js?v=${V}" defer></script>\n</body>`);
+    .replace('<link rel="icon"', `<link rel="stylesheet" href="layouts/shared.css?v=${V}"><link rel="stylesheet" href="layouts/${l.n}-${l.id}.css?v=${l.n === 6 ? 6 : V}">\n<meta name="robots" content="noindex">\n<link rel="icon"`)
+    .replace('</body>', `<script src="layouts/layouts.js?v=${V}" defer></script>${l.n === 6 ? '<script src="layouts/story.js?v=3" defer></script><script src="layouts/story-games.js?v=2" defer></script>' : ''}\n</body>`);
   fs.writeFileSync(path.join(root, file), out);
 
   const got = hooks(out.split(`href="${file}"`).join('href="index.html"'));
