@@ -239,3 +239,4 @@ html:not([data-theme="night"]):not([data-theme="contrast"]) .lx-our-story .hx-me
 @media (max-width: 899.98px) { .st-eye { min-height: 0; aspect-ratio: 800 / 620; margin-top: 22px; } .sg-find { bottom: 8px; padding: 12px 14px; } .sg-find .do { font-size: 1.05rem; } .sg-find .hi { font-size: .93rem; margin-bottom: 6px; } .sg-find label { grid-template-columns: 1fr; gap: 0; } .st-mf { padding: 1.2rem; margin-top: 1.4rem; } }
 @media (min-width: 900px) { .st-eye { align-self: stretch; height: auto; } }
 @media (min-width: 1180px) and (max-width: 1439.98px) { .st-side .wrap:has(> .hx-mast-btns) { zoom: .88; } } @media (min-width: 1180px) and (max-width: 1319.98px) { .st-side .wrap:has(> .hx-mast-btns) { zoom: .76; } }
+@media (max-width: 899.98px) { .st-pop > svg { margin-top: 34px; } }
