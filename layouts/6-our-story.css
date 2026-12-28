@@ -490,3 +490,6 @@ html[data-theme="contrast"] .lx-our-story :is(.hx-hap-seg, .hx-flip, .hx-nr-seg)
 @media (max-width: 899.98px) { .lx .lx-our-story .hx-sup.band, .lx.lx-our-story .hx-sup.band { padding: 24px 0 !important; } .lx.lx-our-story .hx-sup .textlink { margin-bottom: 0; } .lx .lx-hero .st-copy { padding-bottom: 8px !important; } .lx-our-story .st-mf > div { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .lx-our-story .st-mf > div button { width: 100%; margin: 0; } }
 @media (min-width: 900px) and (max-width: 1179.98px) { body:not(.st-side) .megabar .hx-navsearch { margin-right: 36px; } }
 @media (max-width: 899.98px) { .lx-our-story .hx-sup > .wrap { padding-top: 0 !important; padding-bottom: 0 !important; } }
+/* Home is a link, drawn like the other titles */
+.megabar a.top[aria-current="page"] { border-bottom-color: transparent; } .megabar a.top:hover { border-bottom-color: var(--blue); }
+.drawer .st-home { display: block; padding: 1.05rem 0; border-bottom: 1px solid var(--line); font-family: var(--serif); font-size: 1.3rem; font-weight: 600; color: var(--ink); text-decoration: none !important; }
