@@ -4,7 +4,7 @@
   var $ = function (s, c) { return (c || document).querySelector(s); }, $$ = function (s, c) { return Array.prototype.slice.call((c || document).querySelectorAll(s)); };
   var root = document.documentElement, hero = $('.lx-hero'), stage = $('.st-stage'); if (!stage) return;
   var still = function () { return root.getAttribute('data-motion') === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches; };
-  var TIME = [8000, 8000, 9000, 8000, 11000];                      /* how long each theme stays, in milliseconds */
+  var TIME = [11500, 8000, 9000, 8000, 11000];                      /* how long each theme stays, in milliseconds */
 
   /* a phone shows the picture side of the canvas */
   var art = $('.st-art', stage), narrow = matchMedia('(max-width: 899.98px)');
@@ -32,7 +32,7 @@
   function free() { for (var k in hold) if (hold[k]) return false; return !document.hidden && !$('dialog[open]') && !document.body.classList.contains('touring'); }
   function run() { clearTimeout(timer); if (since) { left -= Date.now() - since; since = 0; } var go = free(); bar.style.setProperty('--run', go ? 'running' : 'paused'); if (go) { since = Date.now(); timer = setTimeout(function () { since = 0; if (free()) show((at + 1) % pics.length); else { left = 600; run(); } }, Math.max(300, left)); } }
   function show(i, byHand) {
-    line.classList.toggle('draw', i === 0); if (i !== at) { at = i; stage.setAttribute('data-s', i); bend(i); }
+    line.classList.toggle('draw', i === 0); if (i !== 0 && typeof hush === 'function') hush(); if (i !== at) { at = i; stage.setAttribute('data-s', i); bend(i); }
     [pics, says].forEach(function (g) { g.forEach(function (x, k) { x.classList.toggle('on', k === i); if (k === i) x.removeAttribute('inert'); else x.setAttribute('inert', ''); }); });
     $$('.s-frame', stage).forEach(function (f) { f.setAttribute('tabindex', i === 2 ? '0' : '-1'); });
     steps.forEach(function (b, k) { b.classList.toggle('past', k < i); if (k === i) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
@@ -49,6 +49,21 @@
   stage.addEventListener('touchend', function (e) { if (x0 === null) return; var dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null; if (Math.abs(dx) > 50 && Math.abs(dx) > 1.6 * Math.abs(dy)) show((at + (dx < 0 ? 1 : pics.length - 1)) % pics.length, true); }, { passive: true });
   stage.addEventListener('keydown', function (e) { var f = e.target.closest('.s-frame'); if (f && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); f.dispatchEvent(new MouseEvent('click', { bubbles: true })); } });
   label(); show(0);
+
+  /* the heartbeat can be heard, but only when someone asks: red beats, two dead beeps, then eight new hearts */
+  var hear = $('.st-hear'), snd = null;
+  function hush() { if (!hear || !snd) return; clearTimeout(snd.end); try { snd.ac.close(); } catch (e) {} snd = null; hear.setAttribute('aria-pressed', 'false'); $('span', hear).textContent = 'Hear the heartbeat'; }
+  function sound() {
+    var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    var ac = new AC(), out = ac.createGain(), L = line.getTotalLength(), n = 700, ys = [], i, t0 = ac.currentTime + .05; out.gain.value = .5; out.connect(ac.destination); if (ac.resume) ac.resume();
+    var beep = function (at, len, hz, vol) { var o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = hz; g.gain.setValueAtTime(0, t0 + at); g.gain.linearRampToValueAtTime(vol, t0 + at + .012); g.gain.setValueAtTime(vol, t0 + at + len - .03); g.gain.linearRampToValueAtTime(0, t0 + at + len); o.connect(g); g.connect(out); o.start(t0 + at); o.stop(t0 + at + len + .02); };
+    for (i = 0; i <= n; i++) ys.push(line.getPointAtLength(L * i / n).y);
+    for (i = 2; i < n - 1; i++) if (ys[i] < 487 && ys[i] < ys[i - 1] && ys[i] <= ys[i + 1]) { beep(i / n * 3.2, .11, 880, .3); i += 6; }
+    beep(3.25, .5, 392, .22); beep(3.95, .5, 392, .22);
+    for (i = 0; i < 8; i++) beep(4.8 + i * .55, .1, 700 + i * 45, .22);
+    snd = { ac: ac, end: setTimeout(hush, 9700) }; hear.setAttribute('aria-pressed', 'true'); $('span', hear).textContent = 'Stop the sound';
+  }
+  if (hear) { stage.appendChild(hear); hear.addEventListener('click', function () { if (snd) { hush(); return; } var on = $('.st-pic.on', stage); on.classList.remove('on'); line.classList.remove('draw'); void stage.offsetWidth; show(0); sound(); }); document.addEventListener('visibilitychange', function () { if (document.hidden) hush(); }); }
 
   /* scenes further down arrive when you reach them and leave when you pass */
   var seen = 'IntersectionObserver' in window, scenes = $$('.st-moment .st-pic');
@@ -112,6 +127,39 @@
   document.addEventListener('click', function (e) {
     var a = e.target.closest('.d-act, .hx-quick .q-cal'); if (!a) return; var b = $(a.matches('.d-act') ? '.hx-hap-seg button:not([data-hap="up"])' : '.hx-hap-seg [data-hap="up"]'); if (b) b.click();
   });
+
+  /* the assistant and the search know the new full name too */
+  [window.MF_KB, window.MF_INDEX].forEach(function (l) { (l || []).forEach(function (o) { ['x', 'd'].forEach(function (k) { if (o[k]) o[k] = o[k].replace(/Multi Organ Harvesting Aid Network/g, 'Multi Organ Hope and Advocacy Network'); }); }); });
+
+  /* organise an activity: four short answers become a ready WhatsApp message to the helpline number */
+  var WA = '918001037100', plan = null, opened = null;
+  function day(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function organise(from) {
+    opened = from;
+    if (!plan) {
+      plan = document.createElement('dialog'); plan.className = 'st-pop st-plan'; plan.setAttribute('aria-labelledby', 'st-plan-h'); document.body.appendChild(plan);
+      plan.innerHTML = '<button type="button" class="st-x" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button><h2 id="st-plan-h">Plan an activity with us</h2><p>Your answers go into a WhatsApp message. You can read it before you send it.</p><form novalidate>' +
+        '<label>What would you like to do?<select name="what" required><option value="">Choose one</option><option>Awareness talk</option><option>Donor card camp</option><option>Walk, run or cycle rally</option><option>Stall at an event</option><option>Street play or performance</option><option>Something else</option></select></label>' +
+        '<label>Where?<input name="place" required maxlength="120" autocomplete="off" placeholder="School, office or area, and city"></label>' +
+        '<div><label>When?<input name="date" type="date"></label><label>How many people?<select name="size"><option value="">Not sure yet</option><option>Up to 50</option><option>50 to 200</option><option>200 to 500</option><option>More than 500</option></select></label></div>' +
+        '<p class="er" role="alert"></p><button type="submit" class="st-go g"><svg aria-hidden="true"><use href="#i-wa"/></svg>Open WhatsApp</button></form>';
+      plan.addEventListener('click', function (e) { if (e.target === plan || e.target.closest('.st-x')) plan.close(); });
+      plan.addEventListener('close', function () { if (opened && opened.isConnected) opened.focus({ preventScroll: true }); });
+      $('form', plan).addEventListener('input', function (e) { if (e.target.getAttribute('aria-invalid') === 'true' && e.target.value.trim()) { e.target.setAttribute('aria-invalid', 'false'); $('.er', plan).textContent = ''; } });
+      $('form', plan).addEventListener('submit', function (e) {
+        e.preventDefault(); var f = e.target, v = function (n) { return f.elements[n].value.trim(); }, er = $('.er', plan), miss = !v('what') ? 'what' : !v('place') ? 'place' : '';
+        ['what', 'place'].forEach(function (n) { f.elements[n].setAttribute('aria-invalid', String(n === miss)); });
+        if (miss) { er.textContent = miss === 'what' ? 'Please choose what you would like to do.' : 'Please tell us the place.'; f.elements[miss].focus(); return; } er.textContent = '';
+        var d = v('date'), say = ['Hello MOHAN Foundation, I would like to organise an organ donation activity.', '', 'What: ' + v('what'), 'Place: ' + v('place')];
+        say.push('Date: ' + (d ? new Date(d + 'T00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }) : 'Not decided yet')); say.push('People: ' + (v('size') || 'Not sure yet')); say.push('', 'Please tell me how we can plan it together.');
+        window.open('https://wa.me/' + WA + '?text=' + encodeURIComponent(say.join('\n')), '_blank', 'noopener'); plan.close();
+      });
+    }
+    var on = $('#up-strip [data-k][aria-pressed="true"]'), now = new Date(), inp = $('[name="date"]', plan); now.setHours(0, 0, 0, 0); inp.min = day(now);
+    if (on && +on.getAttribute('data-k') >= +now) inp.value = day(new Date(+on.getAttribute('data-k')));
+    $('.er', plan).textContent = ''; plan.showModal(); $('h2', plan).setAttribute('tabindex', '-1'); $('h2', plan).focus({ preventScroll: true });
+  }
+  document.addEventListener('click', function (e) { var b = e.target.closest('[data-organise], #up-list a[href^="help-us-conduct"]'); if (!b) return; e.preventDefault(); organise(b); });
 
   /* plain words, wherever a shared script writes its own */
   function train() { $$('.hx-am-hero em').forEach(function (e) { if (/journey/.test(e.textContent)) e.textContent = 'Join the training'; }); } train(); window.addEventListener('load', train);

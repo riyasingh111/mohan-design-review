@@ -4,7 +4,7 @@
   var root = document.documentElement, TELL = 'https://wa.me/?text=' + encodeURIComponent('I have decided to be an organ donor. If that day ever comes, please say yes for me.\n\nYou can read about it and pledge too, at MOHAN Foundation: https://www.mohanfoundation.org/');
   var NAMES = { road: 'Green corridor', talk: 'The dinner talk', kite: 'Cut the myths', line: 'One line, eight homes', eyes: 'Cloudy eyes' };
   var HOW = {
-    road: 'A donated heart has only a few hours. Swipe left or right, or use the arrows, to change lanes. Avoid the traffic and drive over the green signals.',
+    road: 'You are the police officer. The ambulance follows you. Drive up behind vehicles and they move aside. Steer around road works.',
     talk: 'Your family has questions. Pick the answer that is true and kind.',
     kite: 'Tap the kites that carry a myth to cut their strings. Let the true ones fly.',
     eyes: 'For a minute, you saw this page through a cloudy cornea.',
@@ -40,39 +40,55 @@
 
   /* ---------- 1. Green corridor ---------- */
   GAMES.road = function (b) {
-    b.innerHTML = '<div class="sg-bars"><label>Time left<b class="tl">4h 00m</b><i><u class="t"></u></i></label><label>To the hospital<b class="dl">0%</b><i><u class="d"></u></i></label></div><canvas width="720" height="860" aria-label="A road with three lanes. Use the left and right arrow keys."></canvas><div class="sg-keys"><button type="button" data-m="-1" aria-label="Move left">←</button><button type="button" data-m="1" aria-label="Move right">→</button></div>';
+    b.innerHTML = '<div class="sg-bars"><label>Time left<b class="tl">4h 00m</b><i><u class="t"></u></i></label><label>To the hospital<b class="dl">0%</b><i><u class="d"></u></i></label></div><canvas width="720" height="860" aria-label="A road with three lanes. Your police car leads an ambulance. Use the left and right arrow keys."></canvas><div class="sg-keys"><button type="button" data-m="-1" aria-label="Move left">\u2190</button><button type="button" data-m="1" aria-label="Move right">\u2192</button></div>';
     var cv = b.querySelector('canvas'), g = cv.getContext('2d'), W = 360, H = 430; g.scale(2, 2);
-    var lane = 1, x = 180, time = 1, dist = 0, slow = 0, fast = 0, hits = 0, cars = [], gap = 0, y0 = 0, last = 0, raf, over = false, msg = 'Go!', msgT = 1.2, COL = ['#1F5C99', '#F2C14E', '#C1272D', '#8FA3B8', '#D9822B'], X = [90, 180, 270];
+    var X = [100, 180, 260], PY = 262, AY = 372, lane = 1, x = X[1], ax = X[1], trail = [], time = 1, dist = 0, slow = 0, fast = 0, moved = 0, rows = 0, cars = [], gap = 60, y0 = 0, last = 0, raf, over = false, msg = 'Lead the way', msgT = 1.8, COL = ['#1F5C99', '#F2C14E', '#8E3B46', '#8FA3B8', '#D9822B'];
     var move = function (d) { lane = Math.max(0, Math.min(2, lane + d)); };
     function rr(x, y, w, h, r, c) { g.fillStyle = c; g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); g.fill(); }
-    function spawn() { var free = rnd(3), n = Math.random() < .45 ? 2 : 1, ls = shuffle([0, 1, 2].filter(function (l) { return l !== free; })).slice(0, n); ls.forEach(function (l) { cars.push({ l: l, y: -80, c: COL[rnd(COL.length)], k: Math.random() < .35 ? 'auto' : Math.random() < .25 ? 'bus' : 'car', v: 0 }); }); if (Math.random() < .42) cars.push({ l: free, y: -70, k: 'sig' }); }
-    function car(c) {
-      var cx = X[c.l];
-      if (c.k === 'sig') { rr(cx - 15, c.y - 15, 30, 30, 15, 'rgba(47,191,119,.35)'); rr(cx - 9, c.y - 9, 18, 18, 9, '#2FBF77'); return; }
-      if (c.k === 'auto') { rr(cx - 17, c.y - 24, 34, 48, 10, '#1E7B4F'); rr(cx - 17, c.y - 10, 34, 26, 4, '#F2C14E'); rr(cx - 12, c.y - 20, 24, 8, 3, '#0E2A47'); return; }
-      var h = c.k === 'bus' ? 78 : 54; rr(cx - 20, c.y - h / 2, 40, h, 8, c.c); rr(cx - 15, c.y - h / 2 + 8, 30, 10, 3, '#0E2A47'); rr(cx - 15, c.y + h / 2 - 14, 30, 7, 3, '#0E2A47');
+    /* one thing at a time, with a long clear stretch before the next. Every third row has road works, which cannot move. */
+    function spawn() {
+      rows++; var ls = shuffle([0, 1, 2]), veh = function (l, y) { cars.push({ l: l, x: X[l], y: y, c: COL[rnd(COL.length)], k: Math.random() < .3 ? 'auto' : Math.random() < .2 ? 'bus' : 'car', go: 0 }); };
+      if (rows % 3 === 0) { cars.push({ l: ls[0], x: X[ls[0]], y: -60, k: 'work', go: 0 }); if (dist > .45) veh(ls[1], -60); }
+      else veh(rows === 1 ? 1 : ls[0], -60);
     }
+    function car(c) {
+      var cx = c.x;
+      if (c.k === 'work') { rr(cx - 32, c.y - 20, 64, 40, 4, '#5B4A3A'); rr(cx - 32, c.y + 12, 64, 14, 2, '#fff'); g.fillStyle = '#C1272D'; for (var i = 0; i < 4; i++) g.fillRect(cx - 28 + i * 16, c.y + 12, 8, 14); g.fillStyle = '#D9822B'; [-24, 0, 24].forEach(function (d) { g.beginPath(); g.moveTo(cx + d - 7, c.y + 2); g.lineTo(cx + d, c.y - 16); g.lineTo(cx + d + 7, c.y + 2); g.fill(); }); return; }
+      if (c.k === 'auto') { rr(cx - 16, c.y - 23, 32, 46, 9, '#1E7B4F'); rr(cx - 16, c.y - 9, 32, 25, 4, '#F2C14E'); rr(cx - 11, c.y - 19, 22, 8, 3, '#0E2A47'); }
+      else { var h = c.k === 'bus' ? 74 : 50; rr(cx - 18, c.y - h / 2, 36, h, 7, c.c); rr(cx - 14, c.y - h / 2 + 8, 28, 9, 3, '#0E2A47'); rr(cx - 14, c.y + h / 2 - 13, 28, 6, 3, '#0E2A47'); }
+      if (c.go && y0 % 30 < 16) { var s = c.go * 17; rr(cx + s - 3, c.y - 22, 6, 8, 2, '#FFB020'); rr(cx + s - 3, c.y + 14, 6, 8, 2, '#FFB020'); }
+    }
+    function lights(y) { var a = y0 % 40 < 20; rr(-13, y, 12, 7, 2, a ? '#E0353B' : '#3E8EE0'); rr(1, y, 12, 7, 2, a ? '#3E8EE0' : '#E0353B'); }
     function draw() {
-      g.fillStyle = '#BFE0CC'; g.fillRect(0, 0, W, H); g.fillStyle = '#3A4B5E'; g.fillRect(45, 0, 270, H); g.fillStyle = '#EAF1F8'; g.fillRect(45, 0, 4, H); g.fillRect(311, 0, 4, H);
-      for (var y = (y0 % 60) - 60; y < H; y += 60) { g.fillRect(133, y, 4, 30); g.fillRect(223, y, 4, 30); }
-      for (y = (y0 % 140) - 140; y < H; y += 140) { rr(6, y, 30, 30, 15, '#1E7B4F'); rr(324, y + 60, 30, 30, 15, '#1E7B4F'); }
+      g.fillStyle = '#BFE0CC'; g.fillRect(0, 0, W, H); g.fillStyle = '#A9B7C4'; g.fillRect(4, 0, 352, H); g.fillStyle = '#3A4B5E'; g.fillRect(60, 0, 240, H); g.fillStyle = '#EAF1F8'; g.fillRect(60, 0, 3, H); g.fillRect(297, 0, 3, H);
+      for (var y = (y0 % 60) - 60; y < H; y += 60) { g.fillRect(138, y, 4, 28); g.fillRect(218, y, 4, 28); }
       cars.forEach(car);
-      if (dist > .93) { var hy = (dist - .93) / .07 * 90 - 90; rr(45, hy, 270, 84, 0, '#fff'); g.fillStyle = '#C1272D'; g.fillRect(45, hy + 76, 270, 8); g.fillStyle = '#0E2A47'; g.font = '700 22px sans-serif'; g.textAlign = 'center'; g.fillText('HOSPITAL', 180, hy + 50); }
-      var ay = 350, sh = slow > .6 ? Math.sin(slow * 60) * 3 : 0; g.save(); g.translate(x + sh, ay); rr(-21, -36, 42, 74, 8, '#fff'); rr(-16, -29, 32, 12, 3, '#0E2A47'); g.fillStyle = '#C1272D'; g.fillRect(-21, 18, 42, 7); rr(-13, -42, 11, 7, 2, y0 % 40 < 20 ? '#C1272D' : '#1F5C99'); rr(2, -42, 11, 7, 2, y0 % 40 < 20 ? '#1F5C99' : '#C1272D');
-      g.fillStyle = '#C1272D'; g.beginPath(); g.moveTo(0, 13); g.bezierCurveTo(-18, 0, -9, -12, 0, -4); g.bezierCurveTo(9, -12, 18, 0, 0, 13); g.fill(); g.restore();
-      if (msgT > 0) { g.font = '700 19px sans-serif'; g.textAlign = 'center'; var w = g.measureText(msg).width + 28; rr(180 - w / 2, 268, w, 34, 17, '#0E2A47'); g.fillStyle = '#fff'; g.fillText(msg, 180, 291); }
+      if (dist > .93) { var hy = (dist - .93) / .07 * 90 - 90; rr(60, hy, 240, 84, 0, '#fff'); g.fillStyle = '#C1272D'; g.fillRect(60, hy + 76, 240, 8); g.fillStyle = '#0E2A47'; g.font = '700 22px sans-serif'; g.textAlign = 'center'; g.fillText('HOSPITAL', 180, hy + 50); }
+      var sh = slow > .4 ? Math.sin(slow * 60) * 2 : 0;
+      g.save(); g.translate(ax + sh, AY); rr(-20, -35, 40, 72, 7, '#fff'); rr(-15, -28, 30, 11, 3, '#0E2A47'); g.fillStyle = '#C1272D'; g.fillRect(-20, 18, 40, 7); lights(-41); g.fillStyle = '#C1272D'; g.beginPath(); g.moveTo(0, 13); g.bezierCurveTo(-18, 0, -9, -12, 0, -4); g.bezierCurveTo(9, -12, 18, 0, 0, 13); g.fill(); g.restore();
+      g.save(); g.translate(x + sh, PY); g.fillStyle = y0 % 40 < 20 ? 'rgba(224,53,59,.2)' : 'rgba(62,142,224,.24)'; g.beginPath(); g.moveTo(-14, -30); g.lineTo(-34, -118); g.lineTo(34, -118); g.lineTo(14, -30); g.fill();
+      rr(-19, -30, 38, 60, 8, '#fff'); rr(-14, -20, 28, 10, 3, '#0E2A47'); rr(-19, 4, 38, 13, 0, '#1F5C99'); g.fillStyle = '#fff'; g.font = '700 9px sans-serif'; g.textAlign = 'center'; g.fillText('POLICE', 0, 14); rr(-14, 21, 28, 5, 2, '#0E2A47'); lights(-7); g.restore();
+      if (msgT > 0) { g.font = '700 17px sans-serif'; g.textAlign = 'center'; var w = g.measureText(msg).width + 26; rr(180 - w / 2, 14, w, 32, 5, '#0E2A47'); g.fillStyle = '#fff'; g.fillText(msg, 180, 36); }
     }
     function tick(n) {
       if (over) return; var dt = Math.min(.05, (n - (last || n)) / 1000); last = n;
       slow = Math.max(0, slow - dt); fast = Math.max(0, fast - dt); msgT -= dt;
-      var v = slow > 0 ? .35 : fast > 0 ? 1.3 : 1, px = 165 * v * (1 + dist * .2) * dt; y0 += px; dist += v * dt / 42; time -= dt / 75; gap -= px;
-      if (gap <= 0 && dist < .9) { spawn(); gap = 190 - dist * 30; }
-      x += (X[lane] - x) * Math.min(1, dt * 10);
-      cars = cars.filter(function (c) { c.y += px * (c.k === 'sig' ? 1 : .82); var hit = Math.abs(X[c.l] - x) < 34 && Math.abs(c.y - 350) < (c.k === 'sig' ? 44 : c.k === 'bus' ? 72 : 58); if (hit && c.k === 'sig') { fast = 2.2; msg = 'Green signal!'; msgT = 1; return false; } if (hit) { slow = 1.1; fast = 0; hits++; msg = 'Stuck in traffic'; msgT = 1; return false; } return c.y < H + 90; });
+      var v = slow > 0 ? .4 : fast > 0 ? 1.18 : 1, px = 150 * v * (1 + dist * .15) * dt; y0 += px; dist += v * dt / 42; time -= dt / 72; gap -= px;
+      if (gap <= 0 && dist < .88) { spawn(); gap = 270 - dist * 30; }
+      x += (X[lane] - x) * Math.min(1, dt * 9);
+      /* the ambulance drives exactly where the police car drove, a moment later */
+      trail.push([y0, x]); while (trail.length > 1 && trail[1][0] <= y0 - (AY - PY)) trail.shift(); if (trail[0][0] <= y0 - (AY - PY)) ax = trail[0][1];
+      cars = cars.filter(function (c) {
+        c.y += px * (c.k === 'work' ? 1 : c.go ? .9 : .8); var ahead = PY - c.y, near = Math.abs(c.x - x);
+        if (c.k !== 'work' && !c.go && near < 30 && ahead > 0 && ahead < 200) { c.go = c.l === 0 ? -1 : c.l === 2 ? 1 : cars.some(function (o) { return o !== c && o.l === 2 && Math.abs(o.y - c.y) < 90; }) ? -1 : 1; moved++; fast = 1.4; msg = moved % 3 === 1 ? 'Thank you, moving aside' : 'The road is opening'; msgT = 1; }
+        if (c.go) c.x += c.go * dt * (c.k === 'bus' ? 150 : 210); c.x = Math.max(32, Math.min(328, c.x));
+        if (!c.hit && near < 32 && Math.abs(ahead) < (c.k === 'work' ? 44 : c.k === 'bus' ? 64 : 52)) { c.hit = 1; slow = .9; fast = 0; msg = c.k === 'work' ? 'Road works. Go around' : 'Slow down, give them room'; msgT = 1.2; if (c.k === 'work') return false; if (!c.go) c.go = c.l === 0 ? -1 : 1; }
+        return c.y < H + 60;
+      });
       var m = Math.max(0, Math.round(time * 240)); b.querySelector('.tl').textContent = Math.floor(m / 60) + 'h ' + ('0' + m % 60).slice(-2) + 'm'; b.querySelector('.dl').textContent = Math.min(100, Math.round(dist * 100)) + '%'; b.querySelector('.t').style.width = Math.max(0, time * 100) + '%'; b.querySelector('.d').style.width = Math.min(100, dist * 100) + '%';
       draw();
-      if (dist >= 1) return end('road', 'The heart got there with ' + Math.floor(m / 60) + 'h ' + ('0' + m % 60).slice(-2) + 'm to spare.', shuffle(['When traffic police clear a road like this for an organ, it is called a green corridor. Real ones have crossed whole cities.', 'Drivers, police, pilots, nurses: many hands carry one gift. It begins with one family saying yes.', 'Every minute saved on the road is a better start for the person waiting.'])[0]);
-      if (time <= 0) return end('road', 'The heart ran out of time.', 'A heart must reach its new home within about four to six hours. That is why cities clear the road. Would you like another try?', true);
+      if (dist >= 1) return end('road', 'You cleared the way. The heart is here.', (moved ? moved + (moved === 1 ? ' vehicle' : ' vehicles') + ' moved aside for you, with ' : 'It arrived with ') + Math.floor(m / 60) + 'h ' + ('0' + m % 60).slice(-2) + 'm to spare. ' + shuffle(['When traffic police clear a road like this for an organ, it is called a green corridor. Real ones have crossed whole cities.', 'Police, drivers, pilots, nurses: many hands carry one gift. It begins with one family saying yes.', 'If you ever hear that siren behind you, move aside. A heart may be on its way.'])[0]);
+      if (time <= 0) return end('road', 'The heart ran out of time.', 'A heart must reach its new home within about four to six hours. That is why police clear the road. Would you like another try?', true);
       raf = requestAnimationFrame(tick);
     }
     var key = function (e) { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); move(e.key === 'ArrowLeft' ? -1 : 1); } };
@@ -81,7 +97,7 @@
     var from = null, swiped = false, wide = function () { return cv.getBoundingClientRect().width * .15; };
     cv.addEventListener('pointerdown', function (e) { from = e.clientX; swiped = false; try { cv.setPointerCapture(e.pointerId); } catch (x) {} });
     cv.addEventListener('pointermove', function (e) { if (from === null) return; var d = e.clientX - from, s = swiped ? wide() * 1.6 : wide(); if (Math.abs(d) >= s) { move(d < 0 ? -1 : 1); from = e.clientX; swiped = true; } });
-    cv.addEventListener('pointerup', function (e) { if (from !== null && !swiped) { var r = cv.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * W; if (Math.abs(px - x) > 24) move(px < x ? -1 : 1); } from = null; });
+    cv.addEventListener('pointerup', function (e) { if (from !== null && !swiped) { var r = cv.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * W; if (Math.abs(px - X[lane]) > 24) move(px < X[lane] ? -1 : 1); } from = null; });
     cv.addEventListener('pointercancel', function () { from = null; });
     draw(); raf = requestAnimationFrame(tick);
     return function () { over = true; cancelAnimationFrame(raf); document.removeEventListener('keydown', key); };
@@ -191,7 +207,7 @@
       var s = Math.max(1, Math.round((Date.now() - start) / 1000));
       setTimeout(function () {
         fog.remove(); fog = null; body.classList.remove('touring', 'st-hazy'); shell('eyes'); box.showModal();
-        end('eyes', won ? 'You found all three. Look how clear it is now.' : 'Your sight is back.', 'It lasted ' + (s < 90 ? s + ' seconds' : Math.round(s / 60) + ' minutes') + ' for you. For someone with corneal blindness it lasts until a cornea is given. One person’s eyes can give sight to two people. <small>This is an impression, not an eye test. If your own sight turns cloudy, see an eye doctor.</small>');
+        end('eyes', won ? 'You found all three. Look how clear it is now.' : 'Your sight is back.', 'It lasted ' + (s < 90 ? s + (s === 1 ? ' second' : ' seconds') : Math.round(s / 60) + ' minutes') + ' for you. For someone with corneal blindness it lasts until a cornea is given. One person’s eyes can give sight to two people. <small>This is an impression, not an eye test. If your own sight turns cloudy, see an eye doctor.</small>'); stars();
       }, won ? 2600 : 1300);
     }
     function tap(e) {
@@ -203,6 +219,15 @@
     range.addEventListener('input', function () { level = +range.value; set(); }); p.querySelector('.h').addEventListener('click', help); p.querySelector('.c').addEventListener('click', function () { clear(false); }); p.querySelector('.nx').addEventListener('click', function () { if (at === list.length) clear(true); else { ask(); say.focus({ preventScroll: true }); } });
     setTimeout(function () { addEventListener('click', tap, true); }, 50); addEventListener('keydown', esc, true);
     ask(); void fog.offsetWidth; set(); say.focus({ preventScroll: true });
+  }
+
+  /* after Cloudy eyes: how hard was it? One tap on five stars, kept on this device only */
+  var HARD = ['Very easy', 'A little hard', 'Hard', 'Very hard', 'Almost impossible'], BACK = ['Good. Not everyone waiting for a cornea can say that.', 'And this was only a minute of it.', 'Now think of crossing a road like that.', 'For someone waiting for a cornea, it is this hard every day.', 'For someone waiting for a cornea, this does not end with a tap.'];
+  function stars() {
+    var g = box.querySelector('.sg-end .sg-go'); if (!g) return; var d = document.createElement('div'); d.className = 'sg-stars'; d.setAttribute('role', 'group'); d.setAttribute('aria-labelledby', 'sg-sq');
+    d.innerHTML = '<b id="sg-sq">How hard was it to see and play?</b><div>' + HARD.map(function (h, i) { return '<button type="button" aria-pressed="false" aria-label="' + (i + 1) + (i ? ' stars, ' : ' star, ') + h + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.900 6.100 6.600.900-4.800 4.600 1.200 6.600L12 17.600l-5.900 3.200 1.200-6.600L2.500 9.600l6.600-.900z"/></svg></button>'; }).join('') + '</div><p class="sc" aria-hidden="true"><span>Easy</span><span>Very hard</span></p><p class="sa" aria-live="polite"></p>';
+    g.parentNode.insertBefore(d, g); var bs = [].slice.call(d.querySelectorAll('button'));
+    bs.forEach(function (b, i) { b.addEventListener('click', function () { bs.forEach(function (o, k) { o.classList.toggle('on', k <= i); o.setAttribute('aria-pressed', String(k === i)); }); d.querySelector('.sa').innerHTML = '<b>' + HARD[i] + '.</b> ' + BACK[i]; store('hard', [i + 1]); }); });
   }
 
   /* the picture beside it: the clear spot follows a finger or a mouse */
