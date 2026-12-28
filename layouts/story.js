@@ -131,8 +131,8 @@
   /* the assistant and the search know the new full name too */
   [window.MF_KB, window.MF_INDEX].forEach(function (l) { (l || []).forEach(function (o) { ['x', 'd'].forEach(function (k) { if (o[k]) o[k] = o[k].replace(/Multi Organ Harvesting Aid Network/g, 'Multi Organ Hope and Advocacy Network'); }); }); });
 
-  /* organise an activity: four short answers become a ready WhatsApp message to the helpline number */
-  var WA = '918001037100', plan = null, opened = null;
+  /* organise an activity: four short answers become a ready WhatsApp message to the Foundation's WhatsApp number */
+  var WA = '919444325157', plan = null, opened = null;
   function day(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function organise(from) {
     opened = from;
