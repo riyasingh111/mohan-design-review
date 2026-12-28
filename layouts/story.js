@@ -105,7 +105,13 @@
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !big.matches && document.body.classList.contains('st-side')) { sideMenu(false); $('button', tog).focus(); } });
   }
 
+  var ss = $('.megabar .hx-rail-search span'); if (ss) ss.textContent = 'Search';
   var pm = $('.hx-mbar-menu'); if (pm) pm.insertAdjacentHTML('beforeend', '<span>Menu</span>');
+
+  /* Activities in the bottom row and Events in the four tiles each open their own half of the section */
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest('.d-act, .hx-quick .q-cal'); if (!a) return; var b = $(a.matches('.d-act') ? '.hx-hap-seg button:not([data-hap="up"])' : '.hx-hap-seg [data-hap="up"]'); if (b) b.click();
+  });
 
   /* plain words, wherever a shared script writes its own */
   function train() { $$('.hx-am-hero em').forEach(function (e) { if (/journey/.test(e.textContent)) e.textContent = 'Join the training'; }); } train(); window.addEventListener('load', train);
@@ -127,7 +133,7 @@
   /* phone: the menu sits above everything, the two big buttons come after the search, the helpline is the middle of the bottom bar */
   var drawer = $('#drawer'); if (drawer) document.body.appendChild(drawer);
   var duo = $('.hx-mh-btns'), under = $('.lx-under'); if (duo && under) { under.appendChild(duo); }
-  var dock = $('.dock'), call = dock && $('.d-call', dock), ask = dock && $('.d-ask', dock); if (call && ask) { $$('a', dock).forEach(function (a) { if (a !== call) dock.insertBefore(a, ask); }); dock.insertBefore(call, ask); }
+  var dock = $('.dock'), call = dock && $('.d-call', dock), ask = dock && $('.d-ask', dock); if (call && ask) { $$('a', dock).forEach(function (a) { if (a !== call) dock.insertBefore(a, ask); }); dock.insertBefore(call, ask); var act = $('.d-act', dock); if (act) dock.insertBefore(act, ask); }
   [['.p-homes', '822 42 716 494'], ['.p-table', '762 0 790 570'], ['.p-tree', '770 44 780 546']].forEach(function (v) { var s = $('.st-moment' + v[0] + ' > .st-art'); if (s) { var was = s.getAttribute('viewBox'), set = function () { s.setAttribute('viewBox', narrow.matches ? v[1] : was); }; set(); narrow.addEventListener('change', set); } });
 
   /* rows that move: a bar underneath shows there is more, how far along you are, and can be dragged */
@@ -164,6 +170,8 @@
     };
     dress(); new MutationObserver(dress).observe(mm, { childList: true });
   }
+  /* banner pictures are fetched early, so a slide never arrives empty */
+  var warm = function () { $$('.hx-slides img').forEach(function (i) { i.loading = 'eager'; if (!i.complete) { var p = new Image(); p.src = i.currentSrc || i.src; } }); }; if (document.readyState === 'complete') setTimeout(warm, 300); else addEventListener('load', function () { setTimeout(warm, 300); });
   var sl = $('.hx-slides'), nx = $('[data-hx-next]'), rest = 0, inView = false;
   if (sl && nx && seen) {
     addEventListener('touchstart', function (e) { if (narrow.matches && sl.contains(e.target)) { rest = Date.now() + 5000; e.stopPropagation(); } }, { capture: true, passive: true });

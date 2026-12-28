@@ -7,6 +7,7 @@ const root = path.join(__dirname, '..');
 const src = fs.readFileSync(path.join(root, 'index.html'), 'utf8').replace(/\r\n/g, '\n');
 const art = require('./art.js');
 const story = require('./art-story.js');
+const menu = require('./menu.js');
 const V = 3;
 
 /* ---- cut one element out of the source, from its opening tag to its matching close ---- */
@@ -109,22 +110,23 @@ for (const l of L) {
     const btn = '<button type="button" class="lx-menu" aria-expanded="false" aria-controls="lx-mega"><span aria-hidden="true"><i></i><i></i></span><b>Menu</b></button>';
     head = rail + '\n' + mast.replace('<div class="wrap">', '<div class="wrap">' + btn) + '\n' + mega.replace('<nav class="megabar"', '<nav id="lx-mega" class="megabar"');
     body = mainOpen + hero + '\n' + secs + '\n</main>';
-  } else { head = rail + '\n' + mast + '\n' + mega; body = mainOpen + hero + '\n' + secs + '\n</main>'; }
+  } else { head = rail + '\n' + mast + '\n' + (l.n === 6 ? menu.bar(mega) : mega); body = mainOpen + hero + '\n' + secs + '\n</main>'; }
 
   let out = src;
   const swap = (a, b) => { if (!out.includes(a)) throw new Error('swap failed'); out = out.replace(a, () => b); };
   swap(rail, ''); swap(mega, ''); swap(mast, head); swap(main, body);
+  if (l.n === 6) { const d = cut(src, '<div class="drawer m-only"'), k = cut(src, '<nav class="dock m-only"'); swap(d, menu.drawer(d)); swap(k, menu.dock(k)); }
   if (l.n === 5) swap(foot, art.hill() + foot);
   if (l.n === 2) swap(foot, art.roofs() + foot);
   out = self(out)
     .replace('<body class="hx-home">', `<body class="hx-home lx lx-${l.id}">`)
     .replace('<link rel="icon"', `<link rel="stylesheet" href="layouts/shared.css?v=${V}"><link rel="stylesheet" href="layouts/${l.n}-${l.id}.css?v=${l.n === 6 ? 6 : V}">\n<meta name="robots" content="noindex">\n<link rel="icon"`)
     .replace(/<link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com[^>]+>/, m => l.n === 6 ? '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&family=Eczar:wght@500;600;700&display=swap">' : m)
-    .replace('</body>', `<script src="layouts/layouts.js?v=${V}" defer></script>${l.n === 6 ? '<script src="layouts/story.js?v=8" defer></script><script src="layouts/story-games.js?v=4" defer></script>' : ''}\n</body>`);
+    .replace('</body>', `<script src="layouts/layouts.js?v=${V}" defer></script>${l.n === 6 ? '<script src="layouts/story.js?v=9" defer></script><script src="layouts/story-games.js?v=4" defer></script>' : ''}\n</body>`);
   fs.writeFileSync(path.join(root, file), out);
 
   const got = hooks(out.split(`href="${file}"`).join('href="index.html"'));
-  const miss = Object.keys(want).filter(k => (got[k] || 0) < want[k]);
+  const miss = Object.keys(want).filter(k => (got[k] || 0) < want[k] && !(l.n === 6 && menu.agreed.includes(k)));
   const ids = [...out.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]);
   const dup = ids.filter((x, i) => ids.indexOf(x) !== i);
   const srcIds = [...src.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]);
