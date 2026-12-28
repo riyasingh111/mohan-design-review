@@ -94,7 +94,7 @@
     var KEY = 'mf-st-menu', tog = document.createElement('li'); tog.className = 'st-mtog';
     tog.innerHTML = '<button type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ln" d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path class="cr" d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span></span></button>';
     list.insertBefore(tog, list.firstChild);
-    var sideMenu = function (on) { document.body.classList.toggle('st-side', on); $('span', tog).textContent = on ? 'Close the side menu' : 'Open the menu at the side'; $('button', tog).setAttribute('aria-expanded', String(on)); $('button', tog).setAttribute('aria-label', $('span', tog).textContent); $('button', tog).title = on ? '' : 'Menu'; $$('li.open', mb).forEach(function (o) { o.classList.remove('open'); var t = $('.top', o); if (t) t.setAttribute('aria-expanded', 'false'); }); dispatchEvent(new Event('resize')); };
+    var sideMenu = function (on) { document.body.classList.toggle('st-side', on); $('span', tog).textContent = on ? 'Close side menu' : 'Side menu'; $('button', tog).setAttribute('aria-expanded', String(on)); $('button', tog).setAttribute('aria-label', $('span', tog).textContent); $('button', tog).title = on ? '' : 'Menu'; $$('li.open', mb).forEach(function (o) { o.classList.remove('open'); var t = $('.top', o); if (t) t.setAttribute('aria-expanded', 'false'); }); dispatchEvent(new Event('resize')); };
     var kept = false; try { kept = localStorage.getItem(KEY) === 'side'; } catch (e) {}
     var big = matchMedia('(min-width: 1180px)'); sideMenu(kept && big.matches);
     $('button', tog).addEventListener('click', function () { var on = !document.body.classList.contains('st-side'); sideMenu(on);
@@ -104,6 +104,25 @@
     document.addEventListener('click', function (e) { if (!big.matches && document.body.classList.contains('st-side') && !mb.contains(e.target)) sideMenu(false); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !big.matches && document.body.classList.contains('st-side')) { sideMenu(false); $('button', tog).focus(); } });
   }
+
+  var pm = $('.hx-mbar-menu'); if (pm) pm.insertAdjacentHTML('beforeend', '<span>Menu</span>');
+
+  /* plain words, wherever a shared script writes its own */
+  function train() { $$('.hx-am-hero em').forEach(function (e) { if (/journey/.test(e.textContent)) e.textContent = 'Join the training'; }); } train(); window.addEventListener('load', train);
+  $$('.hx-states-rail b').forEach(function (b) { if (/^[\u2013\u2014]$/.test(b.textContent.trim())) b.textContent = ''; });
+  document.addEventListener('click', function () { setTimeout(function () {
+    $$('a[href="brain-death.html"]').forEach(function (a) { if (a.textContent === 'Learn more') a.textContent = 'What brain death means'; });
+    $$('[data-salute]').forEach(function (b) { if (b.textContent.charAt(0) === '\u2713') b.textContent = 'Saluted'; });
+  }, 0); });
+
+  /* a calmer phone: long parts start short, and open with one tap. Nothing is taken away */
+  function foldUp(box, items, from, more, less) {
+    if (!box || items.length <= from) return; var b = document.createElement('button'); b.type = 'button'; b.className = 'st-fold'; b.setAttribute('aria-expanded', 'false'); b.textContent = more;
+    items.slice(from).forEach(function (x) { x.classList.add('st-hid'); }); box.classList.add('st-folds'); box.insertAdjacentElement('afterend', b);
+    b.addEventListener('click', function () { var on = box.classList.toggle('st-openup'); b.setAttribute('aria-expanded', String(on)); b.textContent = on ? less : more; if (!on) box.scrollIntoView({ block: 'nearest' }); });
+  }
+  foldUp($('.hx-states-rail'), $$('.hx-states-rail > *'), 4, 'Show every state', 'Show fewer states');
+  var form = $('#dc-form'); if (form) foldUp(form, $$(':scope > *', form).filter(function (x) { return x.tagName !== 'H3'; }), 1, 'Fill in the rest of the card', 'Show less');
 
   /* phone: the menu sits above everything, the two big buttons come after the search, the helpline is the middle of the bottom bar */
   var drawer = $('#drawer'); if (drawer) document.body.appendChild(drawer);
@@ -168,7 +187,7 @@
   function askNow(i) {
     if (get('mf-st-ask' + i) || get('mf-st-pledged') || $('dialog[open]') || Date.now() - lastBox < 25000 || document.body.classList.contains('touring') || document.body.classList.contains('ask-open')) return;
     put('mf-st-ask' + i, '1');
-    pop.innerHTML = '<button type="button" class="st-x" aria-label="Close">×</button><svg viewBox="0 0 320 120" aria-hidden="true"><path class="pl" pathLength="1" d="M0 84h30h13.2c3.5 0 4.4 -7 8.8 -7s5.3 7 8.8 7h6.2l2.2 5.7l4.8 -71.7l5.3 81.8l3.5 -15.8h8.8c6.2 0 7.9 -15 15.8 -15s8.8 15 15 15h11h12c70 0 40-50 76-50" fill="none" stroke="#C1272D" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M286 50s-22-14-22-28a11 11 0 0 1 22-5 11 11 0 0 1 22 5c0 14-22 28-22 28z" fill="#1E7B4F"/></svg><h2 id="st-pop-h">' + ASK[i][0] + '</h2><p>' + ASK[i][1] + '</p><div><a class="st-go g" href="donorcard.html">Pledge my organs</a><a class="st-go o" target="_blank" rel="noopener" href="' + TELL + '">Tell my family</a></div><button type="button" class="st-later">Not now</button>';
+    pop.innerHTML = '<button type="button" class="st-x" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button><svg viewBox="0 0 320 120" aria-hidden="true"><path class="pl" pathLength="1" d="M0 84h30h13.2c3.5 0 4.4 -7 8.8 -7s5.3 7 8.8 7h6.2l2.2 5.7l4.8 -71.7l5.3 81.8l3.5 -15.8h8.8c6.2 0 7.9 -15 15.8 -15s8.8 15 15 15h11h12c70 0 40-50 76-50" fill="none" stroke="#C1272D" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M286 50s-22-14-22-28a11 11 0 0 1 22-5 11 11 0 0 1 22 5c0 14-22 28-22 28z" fill="#1E7B4F"/></svg><h2 id="st-pop-h">' + ASK[i][0] + '</h2><p>' + ASK[i][1] + '</p><div><a class="st-go g" href="donorcard.html">Pledge my organs</a><a class="st-go o" target="_blank" rel="noopener" href="' + TELL + '">Tell my family</a></div><button type="button" class="st-later">Not now</button>';
     pop.showModal();
   }
   pop.addEventListener('click', function (e) { if (e.target === pop || e.target.closest('.st-x, .st-later')) pop.close(); });

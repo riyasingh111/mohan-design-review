@@ -21,7 +21,7 @@
   function shell(id) {
     if (stop) { stop(); stop = null; }
     box.className = 'sg sg-' + id;
-    box.innerHTML = '<header><div><h2 id="sg-h">' + NAMES[id] + '</h2><p>' + HOW[id] + '</p></div><button type="button" class="sg-close" aria-label="Close the game">×</button></header><div class="sg-body"></div>';
+    box.innerHTML = '<header><div><h2 id="sg-h">' + NAMES[id] + '</h2><p>' + HOW[id] + '</p></div><button type="button" class="sg-close" aria-label="Close the game"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button></header><div class="sg-body"></div>';
     return box.querySelector('.sg-body');
   }
   function open(id) { if (id === 'eyes') { if (box.open) box.close(); haze(); return; } var b = shell(id); if (!box.open) box.showModal(); box.scrollTop = 0; stop = GAMES[id](b) || null; }
