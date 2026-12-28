@@ -6,7 +6,7 @@
   var HOW = {
     road: 'You are the police officer. The ambulance follows you. Drive up behind vehicles and they move aside. Steer around road works.',
     talk: 'Your family has questions. Pick the answer that is true and kind.',
-    kite: 'Tap the kites that carry a myth to cut their strings. Let the true ones fly.',
+    kite: 'Some kites carry a myth. Read them, and tap those to cut the string. Let the true ones fly.',
     eyes: 'For a minute, you saw this page through a cloudy cornea.',
     line: 'Start at the heart. Draw one line through every empty square, without crossing yourself.'
   };
@@ -25,12 +25,54 @@
     return box.querySelector('.sg-body');
   }
   function open(id) { if (id === 'eyes') { if (box.open) box.close(); haze(); return; } var b = shell(id); if (!box.open) box.showModal(); box.scrollTop = 0; stop = GAMES[id](b) || null; }
-  function end(id, title, text, bad) {
+  /* every game ends with its own score card: a picture that can be shared, a message in its own words, and real MOHAN links */
+  var SITE = 'https://www.mohanfoundation.org/', PLEDGE = SITE + 'donorcard.asp', EYE = SITE + 'eye-donation/why-should-we-donate-eyes.asp';
+  var LOOK = { road: ['#0E2A47', '#fff', '#F6B02C', 'Hear the siren? Move aside.'], talk: ['#17487A', '#fff', '#F6B02C', 'Have the real talk tonight.'], kite: ['#17633F', '#fff', '#F6B02C', 'Pass on one true thing today.'], line: ['#F6B02C', '#0E2A47', '#0E2A47', 'One donor. Up to eight lives.'], eyes: ['#DCE9F4', '#0E2A47', '#17487A', 'Two corneas. Sight for two.'] };
+  var use = function (n) { return '<svg aria-hidden="true"><use href="#i-' + n + '"/></svg>'; };
+  function paint(id, s, done) {
+    var c = document.createElement('canvas'), g = c.getContext('2d'), k = LOOK[id]; c.width = c.height = 1080;
+    var F = function (w, z, h) { g.font = w + ' ' + z + 'px ' + (h ? 'Eczar, Georgia, serif' : '"Alegreya Sans", Arial, sans-serif'); };
+    var fitTo = function (txt, z, w, h) { do { F(h ? 600 : 700, z, h); z -= 4; } while (g.measureText(txt).width > w && z > 30); };
+    function words(txt, x, y, w, lh) { var row = ''; txt.split(' ').forEach(function (p) { if (row && g.measureText(row + ' ' + p).width > w) { g.fillText(row, x, y); y += lh; row = p; } else row = row ? row + ' ' + p : p; }); g.fillText(row, x, y); }
+    function draw(pic) {
+      g.fillStyle = k[0]; g.fillRect(0, 0, 1080, 1080); g.fillStyle = k[1]; F(600, 54, 1); g.fillText('MOHAN Foundation', 72, 122); if (pic) g.drawImage(pic, 408, 120, 612, 408);
+      F(700, 56); g.fillText(NAMES[id], 72, 560); g.fillStyle = k[2]; fitTo(s.big, 200, 936, 1); g.fillText(s.big, 68, 740); g.fillStyle = k[1]; F(700, 60); g.fillText(s.unit, 72, 820); F(500, 48); words(s.line, 72, 890, 936, 56);
+      g.fillStyle = k[2]; g.fillRect(0, 976, 1080, 104); g.fillStyle = id === 'line' || id === 'eyes' ? '#fff' : '#0E2A47'; F(700, 42); g.fillText(k[3], 72, 1042); var u = 'mohanfoundation.org', uw = g.measureText(u).width; if (uw + g.measureText(k[3]).width < 900) g.fillText(u, 1008 - uw, 1042);
+      c.toBlob(function (b) { done(b, c); }, 'image/png');
+    }
+    var fonts = document.fonts && document.fonts.load ? Promise.all([document.fonts.load('600 54px Eczar'), document.fonts.load('700 56px "Alegreya Sans"'), document.fonts.load('500 48px "Alegreya Sans"')]).catch(function () {}) : Promise.resolve();
+    fonts.then(function () {
+      var toy = document.querySelector('.st-toy.t-' + id + ' svg'); if (!toy) return draw(null); var n = toy.cloneNode(true); n.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); n.setAttribute('width', '864'); n.setAttribute('height', '576');
+      var im = new Image(); im.onload = function () { draw(im); }; im.onerror = function () { draw(null); }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(n));
+    });
+  }
+  function end(id, title, text, bad, s) {
     if (stop) { stop(); stop = null; }
     var done = store('done'); if (!bad && done.indexOf(id) < 0) { done.push(id); store('done', done); }
     var next = Object.keys(NAMES).filter(function (k) { return k !== id && done.indexOf(k) < 0; })[0] || shuffle(Object.keys(NAMES).filter(function (k) { return k !== id; }))[0];
-    box.querySelector('.sg-body').innerHTML = '<div class="sg-end" role="status"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="' + (bad ? '#C1272D' : '#1E7B4F') + '" d="M12 21s-7.500-4.600-9.600-9.300C.9 8.300 3 4.500 6.700 4.500c2.100 0 4.300 1.200 5.300 3 1-1.800 3.200-3 5.300-3 3.700 0 5.800 3.800 4.300 7.200C19.500 16.400 12 21 12 21z"/></svg><h3>' + title + '</h3><p>' + text + '</p><p class="sg-go"><a class="st-go g" href="donorcard.html">' + (id === 'eyes' ? 'Pledge my eyes and organs' : 'Pledge my organs') + '</a><a class="st-go b" target="_blank" rel="noopener" href="' + TELL + '">Tell my family</a></p><p class="sg-more"><button type="button" data-game="' + id + '">Play again</button><button type="button" data-game="' + next + '">Next: ' + NAMES[next] + '</button></p></div>';
-    box.querySelector('.sg-end a').focus({ preventScroll: true });
+    var home = id === 'eyes' ? EYE : SITE, file = null, url = '', E = encodeURIComponent;
+    var full = function () { return s.msg() + '\n\n' + (id === 'eyes' ? 'About eye donation: ' + EYE + '\n' : '') + 'Pledge your organs: ' + PLEDGE + '\nMOHAN Foundation: ' + SITE; };
+    box.querySelector('.sg-body').innerHTML = '<div class="sg-end"><div class="sg-top"><img class="sg-card" width="300" height="300" alt=""><div><h3 tabindex="-1">' + title + '</h3><p>' + text + '</p></div></div>' + (id === 'eyes' ? '<div class="sg-eye"><h4>About cornea donation</h4><dl><div><dt>What it is</dt><dd>The cornea is the clear front of the eye. When it turns cloudy, a donated one can bring sight back.</dd></div><div><dt>Who can give</dt><dd>People of any age, even with glasses or after cataract surgery.</dd></div><div><dt>When</dt><dd>After any death, at home or in hospital, within six to eight hours.</dd></div><div><dt>How</dt><dd>The family calls the nearest eye bank. It takes about twenty minutes and does not disfigure the face.</dd></div></dl><a href="eye-donation.html">Read more about eye donation</a></div>' : '') +
+      '<p class="sg-go"><a class="st-go g" href="donorcard.html">' + (id === 'eyes' ? 'Pledge my eyes and organs' : 'Pledge my organs') + '</a><a class="st-go b" target="_blank" rel="noopener" href="' + TELL + '">Tell my family</a></p>' +
+      '<section class="sg-share" aria-labelledby="sg-sh"><h4 id="sg-sh">Share your score card</h4><button type="button" class="pic" data-s="pic">' + use('share') + '<span></span></button><div><a data-s="wa" target="_blank" rel="noopener">' + use('wa') + 'WhatsApp</a><a data-s="fb" target="_blank" rel="noopener">' + use('fb') + 'Facebook</a><button type="button" data-s="ig">' + use('ig') + 'Instagram</button><a data-s="x" target="_blank" rel="noopener">' + use('x') + 'X</a><a data-s="li" target="_blank" rel="noopener">' + use('li') + 'LinkedIn</a><a data-s="mail">' + use('mail') + 'Email</a><button type="button" data-s="copy">' + use('link') + 'Copy</button><button type="button" data-s="fav">' + use('bookmark') + 'Bookmark</button></div><p class="note" role="status"></p></section>' +
+      '<p class="sg-more"><button type="button" data-game="' + id + '">Play again</button><button type="button" data-game="' + next + '">Next: ' + NAMES[next] + '</button></p></div>';
+    var root2 = box.querySelector('.sg-end'), img = root2.querySelector('.sg-card'), note = root2.querySelector('.note'), pic = root2.querySelector('.pic'), can = false;
+    var at = function (n) { return root2.querySelector('[data-s="' + n + '"]'); }, tell = function (h) { note.innerHTML = h; };
+    function links() {
+      at('wa').href = 'https://wa.me/?text=' + E(full()); at('fb').href = 'https://www.facebook.com/sharer/sharer.php?u=' + E(home); at('x').href = 'https://twitter.com/intent/tweet?text=' + E(s.short()) + '&url=' + E(home); at('li').href = 'https://www.linkedin.com/sharing/share-offsite/?url=' + E(home); at('mail').href = 'mailto:?subject=' + E('My score in ' + NAMES[id] + ', by MOHAN Foundation') + '&body=' + E(full());
+      paint(id, s, function (b, c) { if (!root2.isConnected || !b) return; if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(b); img.src = url; img.alt = 'Score card. ' + NAMES[id] + ': ' + s.big + ' ' + s.unit + '. ' + s.line; try { file = new File([b], 'mohan-' + id + '-score.png', { type: 'image/png' }); can = !!(navigator.canShare && navigator.canShare({ files: [file] }) && matchMedia('(hover: none)').matches); } catch (x) { can = false; } pic.querySelector('span').textContent = can ? 'Share the picture' : 'Save the picture'; });
+    }
+    var copy = function (ok) { var no = function () { tell('Copying is blocked in this browser. Use WhatsApp or Email instead.'); }; if (navigator.clipboard) navigator.clipboard.writeText(full()).then(function () { tell(ok); }, no); else no(); };
+    var savePic = function (ok) { if (!url) return; if (can) { navigator.share({ files: [file], text: full() }).catch(function () {}); return; } var a = document.createElement('a'); a.href = url; a.download = 'mohan-' + id + '-score.png'; document.body.appendChild(a); a.click(); a.remove(); tell(ok); };
+    root2.querySelector('.sg-share').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-s]'); if (!b) return; var k = b.getAttribute('data-s');
+      if (k === 'pic') savePic('<b>Picture saved.</b> You will find it in your downloads.');
+      else if (k === 'ig') savePic('<b>Picture saved.</b> Add it to your Instagram post or story.');
+      else if (k === 'fb' || k === 'li') copy('<b>Message copied.</b> Paste it into your post.');
+      else if (k === 'copy') copy('<b>Copied.</b> Your score, the message and the links are ready to paste.');
+      else if (k === 'fav') { var m = document.querySelector('[data-mft="fav"]'); if (m && m.getAttribute('aria-pressed') !== 'true') m.click(); b.classList.add('on'); tell('<b>Page saved to favourites.</b> ' + (matchMedia('(hover: none)').matches ? 'To keep it on your phone, open the browser menu and choose Add to Home screen.' : 'Press ' + (/Mac/.test(navigator.platform) ? 'Cmd' : 'Ctrl') + ' + D to add it to your browser too.')); }
+    });
+    links(); s.again = links; box.scrollTop = 0; root2.querySelector('h3').focus({ preventScroll: true });
   }
   document.addEventListener('click', function (e) { var t = e.target.closest('[data-game]'); if (!t) return; if (!box.contains(t)) opener = t; open(t.getAttribute('data-game')); });
   box.addEventListener('click', function (e) { if (e.target.closest('.sg-close')) box.close(); });
@@ -87,8 +129,9 @@
       });
       var m = Math.max(0, Math.round(time * 240)); b.querySelector('.tl').textContent = Math.floor(m / 60) + 'h ' + ('0' + m % 60).slice(-2) + 'm'; b.querySelector('.dl').textContent = Math.min(100, Math.round(dist * 100)) + '%'; b.querySelector('.t').style.width = Math.max(0, time * 100) + '%'; b.querySelector('.d').style.width = Math.min(100, dist * 100) + '%';
       draw();
-      if (dist >= 1) return end('road', 'You cleared the way. The heart is here.', (moved ? moved + (moved === 1 ? ' vehicle' : ' vehicles') + ' moved aside for you, with ' : 'It arrived with ') + Math.floor(m / 60) + 'h ' + ('0' + m % 60).slice(-2) + 'm to spare. ' + shuffle(['When traffic police clear a road like this for an organ, it is called a green corridor. Real ones have crossed whole cities.', 'Police, drivers, pilots, nurses: many hands carry one gift. It begins with one family saying yes.', 'If you ever hear that siren behind you, move aside. A heart may be on its way.'])[0]);
-      if (time <= 0) return end('road', 'The heart ran out of time.', 'A heart must reach its new home within about four to six hours. That is why police clear the road. Would you like another try?', true);
+      var left = Math.floor(m / 60) + 'h ' + ('0' + m % 60).slice(-2) + 'm', many = moved + (moved === 1 ? ' vehicle' : ' vehicles');
+      if (dist >= 1) return end('road', 'You cleared the way. The heart is here.', (moved ? moved + (moved === 1 ? ' vehicle' : ' vehicles') + ' moved aside for you, with ' : 'It arrived with ') + Math.floor(m / 60) + 'h ' + ('0' + m % 60).slice(-2) + 'm to spare. ' + shuffle(['When traffic police clear a road like this for an organ, it is called a green corridor. Real ones have crossed whole cities.', 'Police, drivers, pilots, nurses: many hands carry one gift. It begins with one family saying yes.', 'If you ever hear that siren behind you, move aside. A heart may be on its way.'])[0], false, { big: left, unit: 'to spare', line: many + ' moved aside for the heart.', msg: function () { return 'I was the police officer in a green corridor. ' + many + ' moved aside, and the heart reached the hospital with ' + left + ' to spare.\n\nA donated heart has only about four to six hours. When you hear that siren behind you, please move aside.'; }, short: function () { return 'I led an ambulance through a green corridor, and the heart arrived with ' + left + ' to spare. When you hear that siren, please move aside.'; } });
+      if (time <= 0) return end('road', 'The heart ran out of time.', 'A heart must reach its new home within about four to six hours. That is why police clear the road. Would you like another try?', true, { big: Math.round(dist * 100) + '%', unit: 'of the way there', line: 'The heart ran out of time. Every minute counts.', msg: function () { return 'I tried to lead a heart through city traffic, and time ran out ' + Math.round(dist * 100) + '% of the way.\n\nA donated heart has only about four to six hours. That is why police make a green corridor. When you hear that siren, please move aside.'; }, short: function () { return 'I tried to lead a donated heart through traffic, and time ran out. When you hear that siren, please move aside.'; } });
       raf = requestAnimationFrame(tick);
     }
     var key = function (e) { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); move(e.key === 'ArrowLeft' ? -1 : 1); } };
@@ -105,15 +148,15 @@
 
   /* ---------- 2. The dinner talk ---------- */
   var WORRY = [
-    ['Amma', 'What if the doctors stop trying to save you because you are a donor?', 'They only try to save me. Donation comes up only after brain death is certified by a separate panel of doctors.', ['That never happens. Leave it.', 'I suppose that is a risk I have to take.']],
-    ['Appa', 'Will our faith allow this?', 'All major religions support it as an act of giving. We can ask our own priest together.', ['Faith has nothing to do with it.', 'Probably not, but who will know?']],
-    ['Amma', 'How will we do the last rites?', 'The operation is done with care and the body is returned to you. The last rites can happen as usual.', ['You may have to skip them.', 'Why are you thinking about that now?']],
-    ['Paati', 'You are so young. Why talk about this at all?', 'Because today is an ordinary, happy day. I want you to know my answer, so you never have to guess it.', ['Because anything can happen to anyone.', 'You would not understand, Paati.']],
-    ['Appa', 'Will the hospital send us the bill?', 'No. A donor’s family does not pay for the donation.', ['Yes, but only a small one.', 'Is money all you think about?']],
-    ['Anna', 'Won’t the organs just go to somebody rich?', 'Buying or selling organs is a crime in India. They are given through an official waiting list.', ['Yes, that is how the world works.', 'At least someone gets them.']],
-    ['Paati', 'I am old. Who would want anything of mine?', 'There is no fixed upper age, Paati. Doctors decide at the time, and even old eyes can give sight.', ['True, yours would be no use.', 'You must be under forty for that.']],
-    ['Amma', 'You already have a card. Why do you need us?', 'Because they will ask you, not my card. In India the family gives the consent.', ['I do not. The card is enough.', 'I just thought I should mention it.']],
-    ['Anna', 'People wake up from comas. What if you do too?', 'A coma is not brain death. Brain death is permanent, and doctors test for it twice before they certify it.', ['Then I would be very lucky.', 'Doctors can never really tell.']]
+    ['Amma', 'What if the doctors stop trying to save you because you are a donor?', 'They only try to save me. Donation comes up after a separate panel certifies brain death.', ['They might try a little less, but the organs would reach people who really need them.', 'That could happen, so please never tell the hospital that I have pledged my organs.']],
+    ['Appa', 'Will our faith allow this?', 'All major religions support it as an act of giving. We can ask our own priest together.', ['Most religions are against it, but this is my own choice and nobody needs to know it.', 'Only a few faiths allow it, so we should keep it quiet from the rest of the family.']],
+    ['Amma', 'How will we do the last rites?', 'The body is returned to you with care, and the last rites can happen as usual.', ['The hospital keeps the body, so you would hold the last rites without me there.', 'The last rites would have to wait for some weeks, until the hospital has finished.']],
+    ['Paati', 'You are so young. Why talk about this at all?', 'Today is an ordinary, happy day. I want you to know my answer, so you never guess it.', ['Because only young people can donate, so I have to decide on it before I turn forty.', 'Because the hospital asks every patient, and I would have to answer them on my own.']],
+    ['Appa', 'Will the hospital send us the bill?', 'No. The family of a donor does not pay for the donation. That cost is not yours.', ['Only for the operation, and the insurance company usually returns it after a while.', 'Yes, but the family that receives the organ pays it back to you some months later.']],
+    ['Anna', 'Won\u2019t the organs just go to somebody rich?', 'Buying or selling organs is a crime in India. They go through an official waiting list.', ['Sometimes, but the hospital shares the money with the family of the donor afterwards.', 'Rich patients do go first, but after them the organs reach everyone else on the list.']],
+    ['Paati', 'I am old. Who would want anything of mine?', 'There is no fixed upper age, Paati. Doctors decide then, and old eyes can give sight.', ['After sixty only the heart can be given, Paati, and only if you were never unwell.', 'You would need a fitness certificate every year, Paati, and then they may accept you.']],
+    ['Amma', 'You already have a card. Why do you need us?', 'Because they will ask you, not my card. In India the family gives the consent.', ['I need two family signatures on the card, or the hospital will not accept it later.', 'I do not need you. The card is a legal order, and every hospital has to follow it.']],
+    ['Anna', 'People wake up from comas. What if you do too?', 'A coma is not brain death. Brain death is permanent, and doctors test for it twice.', ['Some people do wake up from brain death, but the chance is so small that I accept it.', 'They wait for a full year to be certain, and only then do they ask you about organs.']]
   ];
   GAMES.talk = function (b) {
     var set = fresh('talk', 4, WORRY.length), at = 0, warm = 0;
@@ -121,7 +164,7 @@
     var chat = b.querySelector('.sg-chat'), opts = b.querySelector('.sg-opts'), lamp = b.querySelector('.sg-lamp');
     var say = function (who, t, c) { chat.insertAdjacentHTML('beforeend', '<p class="' + c + '">' + (who ? '<b>' + who + '</b>' : '') + t + '</p>'); chat.scrollTop = chat.scrollHeight; };
     function next() {
-      if (at >= set.length) { end('talk', warm === 4 ? 'The whole table is with you.' : 'They heard you. That is what counts.', 'You gave ' + warm + ' of 4 answers that were both true and kind. Now have the real talk: it takes less time than this game did.'); return; }
+      if (at >= set.length) { end('talk', warm === 4 ? 'The whole table is with you.' : 'They heard you. That is what counts.', 'You gave ' + warm + ' of 4 answers that were both true and kind. Now have the real talk: it takes less time than this game did.', false, { big: warm + ' of 4', unit: 'true and kind answers', line: warm === 4 ? 'The whole table said yes.' : 'The family heard me out.', msg: function () { return 'I told a family at dinner that I want to be an organ donor, and gave ' + warm + ' of 4 true answers to their questions.\n\nIn India the family is asked for consent. So a card is not enough: tell yours tonight.'; }, short: function () { return 'I answered a family\u2019s questions about organ donation at dinner: ' + warm + ' of 4 right. In India the family gives consent, so tell yours tonight.'; } }); return; }
       var w = WORRY[set[at]]; say(w[0], w[1], 'them'); opts.innerHTML = '';
       shuffle([[w[2], 1], [w[3][0], 0], [w[3][1], 0]]).forEach(function (o) { var k = document.createElement('button'); k.type = 'button'; k.textContent = o[0]; k.addEventListener('click', function () { pick(w, o); }); opts.appendChild(k); });
     }
@@ -136,17 +179,17 @@
 
   /* ---------- 3. Cut the myths ---------- */
   var SAY = [
-    ['Donation disfigures the body', 0, 'It is done with care, like any operation. The body is returned for the last rites.'], ['Rich people get organs first', 0, 'Organs are given through an official waiting list, not by wealth.'], ['Brain death is a deep coma', 0, 'Brain death is death. It is not a coma, and nobody recovers from it.'], ['My religion forbids it', 0, 'All major religions support donation as an act of giving.'],
-    ['The donor’s family must pay', 0, 'The family does not pay for the donation.'], ['Doctors won’t try to save a donor', 0, 'Doctors work only to save you. A separate panel certifies brain death.'], ['Only young people can donate', 0, 'There is no fixed upper age. Doctors decide at the time.'], ['A donor card is enough', 0, 'Your family gives the consent, so they must know your wish.'],
-    ['One donor can save up to eight lives', 1], ['Eyes can be donated at home', 1], ['Selling organs is a crime', 1], ['The family gives the consent', 1], ['Eyes are best given within 6 hours', 1], ['A panel certifies brain death', 1], ['A living person can give a kidney', 1], ['You can pledge in two minutes', 1]
+    ['Donation disfigures the body', 0, 'It is done with care, like any operation. The body is returned for the last rites.'], ['Rich people get organs first', 0, 'Organs are given through an official waiting list, not by wealth.'], ['Brain death is a deep coma', 0, 'Brain death is death. It is not a coma, and nobody recovers from it.'], ['My religion does not allow it', 0, 'All major religions support donation as an act of giving.'],
+    ['The donor’s family has to pay', 0, 'The family does not pay for the donation.'], ['Doctors won’t save a donor', 0, 'Doctors work only to save you. A separate panel certifies brain death.'], ['Only young people can donate', 0, 'There is no fixed upper age. Doctors decide at the time.'], ['A donor card alone is enough', 0, 'Your family gives the consent, so they must know your wish.'],
+    ['One donor: up to eight lives', 1], ['Eyes can be donated at home', 1], ['Selling an organ is a crime', 1], ['The family gives the consent', 1], ['People with glasses can donate', 1], ['A panel certifies brain death', 1], ['A kidney can be given in life', 1], ['Pledging takes two minutes', 1]
   ];
   GAMES.kite = function (b) {
     var myths = fresh('myth', 5, 8), facts = fresh('fact', 4, 8).map(function (i) { return i + 8; }), all = shuffle(myths.concat(facts)), wave = 0, cut = 0, wrong = 0, COL = [['#C1272D', '#F2C14E'], ['#1F5C99', '#EAF1F8'], ['#1E7B4F', '#F2C14E'], ['#D9822B', '#fff']];
     b.innerHTML = '<div class="sg-sky"></div><p class="sg-note" aria-live="polite">Read each kite first. There is no hurry.</p><div class="sg-row"><span class="sg-score">0 myths cut</span><button type="button" class="on">These are all true</button></div>';
     var sky = b.querySelector('.sg-sky'), note = b.querySelector('.sg-note'), go = b.querySelector('.sg-row button'), score = b.querySelector('.sg-score');
     function show() {
-      if (wave >= 3) { end('kite', cut === 5 && !wrong ? 'A clear sky. You caught every myth.' : 'You cut ' + cut + ' of 5 myths.', 'Myths spread faster than facts, and they cost lives. Pass one true thing on today.'); return; }
-      sky.innerHTML = all.slice(wave * 3, wave * 3 + 3).map(function (i, k) { var c = COL[(i + k) % 4]; return '<button type="button" data-i="' + i + '" style="--d:' + k + '"><svg viewBox="0 0 100 150" aria-hidden="true"><path class="str" d="M50 88c-10 20 12 34 0 62" fill="none" stroke="#5A6B7C" stroke-width="1.6"/><path d="M50 2l44 44-44 44L6 46z" fill="' + c[0] + '"/><path d="M50 2l44 44H6z" fill="' + c[1] + '"/><path d="M50 2v88" stroke="#0E2A47" stroke-width="1.500"/><path d="M40 90h20l-10-10z" fill="' + c[1] + '"/></svg><span>' + SAY[i][0] + '</span></button>'; }).join('');
+      if (wave >= 3) { end('kite', cut === 5 && !wrong ? 'A clear sky. You caught every myth.' : 'You cut ' + cut + ' of 5 myths.', 'Myths spread faster than facts, and they cost lives. Pass one true thing on today.', false, { big: cut + ' of 5', unit: 'myths cut', line: wrong ? wrong + (wrong === 1 ? ' true kite was' : ' true kites were') + ' hit by mistake.' : 'Every true kite kept flying.', msg: function () { return 'I cut ' + cut + ' of 5 organ donation myths out of the sky.\n\nHere is one true thing to pass on: donation does not disfigure the body, and the donor\u2019s family does not pay for it.'; }, short: function () { return 'I cut ' + cut + ' of 5 organ donation myths out of the sky. One true thing to pass on: the donor\u2019s family does not pay for the donation.'; } }); return; }
+      sky.innerHTML = all.slice(wave * 3, wave * 3 + 3).map(function (i, k) { var c = COL[wave % 4]; return '<button type="button" data-i="' + i + '" style="--d:' + k + '"><svg viewBox="0 0 100 150" aria-hidden="true"><path class="str" d="M50 88c-10 20 12 34 0 62" fill="none" stroke="#5A6B7C" stroke-width="1.6"/><path d="M50 2l44 44-44 44L6 46z" fill="' + c[0] + '"/><path d="M50 2l44 44H6z" fill="' + c[1] + '"/><path d="M50 2v88" stroke="#0E2A47" stroke-width="1.500"/><path d="M40 90h20l-10-10z" fill="' + c[1] + '"/></svg><span>' + SAY[i][0] + '</span></button>'; }).join('');
       go.textContent = 'The rest are true';
     }
     sky.addEventListener('click', function (e) {
@@ -207,7 +250,9 @@
       var s = Math.max(1, Math.round((Date.now() - start) / 1000));
       setTimeout(function () {
         fog.remove(); fog = null; body.classList.remove('touring', 'st-hazy'); shell('eyes'); box.showModal();
-        end('eyes', won ? 'You found all three. Look how clear it is now.' : 'Your sight is back.', 'It lasted ' + (s < 90 ? s + (s === 1 ? ' second' : ' seconds') : Math.round(s / 60) + ' minutes') + ' for you. For someone with corneal blindness it lasts until a cornea is given. One person’s eyes can give sight to two people. <small>This is an impression, not an eye test. If your own sight turns cloudy, see an eye doctor.</small>'); stars();
+        var how = '', spent = s < 90 ? s + (s === 1 ? ' second' : ' seconds') : Math.round(s / 60) + ' minutes', card = { big: at + ' of ' + list.length, unit: 'things found', line: 'Through a cloudy cornea, in ' + spent + '.', msg: function () { return 'I saw a page through a cloudy cornea and found ' + at + ' of ' + list.length + ' things.' + how + ' For me it lasted ' + spent + '. For someone with corneal blindness it lasts until a cornea is given.\n\nAbout cornea donation\nThe cornea is the clear front of the eye. Eyes can be donated after any death, at home or in hospital, within six to eight hours. It takes about twenty minutes and does not disfigure the face. One pair of corneas can give sight to two people.'; }, short: function () { return 'I saw a page through a cloudy cornea for ' + spent + '. For someone with corneal blindness it lasts until a cornea is given. One pair can give sight to two people.'; } };
+        end('eyes', won ? 'You found all three. Look how clear it is now.' : 'Your sight is back.', 'It lasted ' + spent + ' for you. For someone with corneal blindness it lasts until a cornea is given. One person\u2019s eyes can give sight to two people. <small>This is an impression, not an eye test. If your own sight turns cloudy, see an eye doctor.</small>', false, card);
+        stars(function (n, word) { how = ' It was ' + word.toLowerCase() + '.'; card.line = word + ' to see. It lasted ' + spent + '.'; card.again(); });
       }, won ? 2600 : 1300);
     }
     function tap(e) {
@@ -223,11 +268,11 @@
 
   /* after Cloudy eyes: how hard was it? One tap on five stars, kept on this device only */
   var HARD = ['Very easy', 'A little hard', 'Hard', 'Very hard', 'Almost impossible'], BACK = ['Good. Not everyone waiting for a cornea can say that.', 'And this was only a minute of it.', 'Now think of crossing a road like that.', 'For someone waiting for a cornea, it is this hard every day.', 'For someone waiting for a cornea, this does not end with a tap.'];
-  function stars() {
-    var g = box.querySelector('.sg-end .sg-go'); if (!g) return; var d = document.createElement('div'); d.className = 'sg-stars'; d.setAttribute('role', 'group'); d.setAttribute('aria-labelledby', 'sg-sq');
+  function stars(tell) {
+    var g = box.querySelector('.sg-end .sg-eye'); if (!g) return; var d = document.createElement('div'); d.className = 'sg-stars'; d.setAttribute('role', 'group'); d.setAttribute('aria-labelledby', 'sg-sq');
     d.innerHTML = '<b id="sg-sq">How hard was it to see and play?</b><div>' + HARD.map(function (h, i) { return '<button type="button" aria-pressed="false" aria-label="' + (i + 1) + (i ? ' stars, ' : ' star, ') + h + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.900 6.100 6.600.900-4.800 4.600 1.200 6.600L12 17.600l-5.900 3.200 1.200-6.600L2.500 9.600l6.600-.900z"/></svg></button>'; }).join('') + '</div><p class="sc" aria-hidden="true"><span>Easy</span><span>Very hard</span></p><p class="sa" aria-live="polite"></p>';
     g.parentNode.insertBefore(d, g); var bs = [].slice.call(d.querySelectorAll('button'));
-    bs.forEach(function (b, i) { b.addEventListener('click', function () { bs.forEach(function (o, k) { o.classList.toggle('on', k <= i); o.setAttribute('aria-pressed', String(k === i)); }); d.querySelector('.sa').innerHTML = '<b>' + HARD[i] + '.</b> ' + BACK[i]; store('hard', [i + 1]); }); });
+    bs.forEach(function (b, i) { b.addEventListener('click', function () { bs.forEach(function (o, k) { o.classList.toggle('on', k <= i); o.setAttribute('aria-pressed', String(k === i)); }); d.querySelector('.sa').innerHTML = '<b>' + HARD[i] + '.</b> ' + BACK[i]; store('hard', [i + 1]); tell(i + 1, HARD[i]); }); });
   }
 
   /* the picture beside it: the clear spot follows a finger or a mouse */
@@ -261,7 +306,7 @@
 
   /* ---------- 4. One line, eight homes ---------- */
   GAMES.line = function (b) {
-    var LV = [[4, 4, 2], [5, 5, 3], [5, 6, 3]], lv = 0, lit = 0, C, R, path, open, homes, way, down = false;
+    var LV = [[4, 4, 2], [5, 5, 3], [5, 6, 3]], lv = 0, lit = 0, hints = 0, began = Date.now(), C, R, path, open, homes, way, down = false;
     b.innerHTML = '<div class="sg-grid" tabindex="0" role="application" aria-label="Puzzle. Use the arrow keys to draw the line."></div><p class="sg-note" aria-live="polite"></p><div class="sg-row"><button type="button" data-a="undo">Undo</button><button type="button" data-a="reset">Start again</button><button type="button" data-a="hint">Hint</button></div>';
     var grid = b.querySelector('.sg-grid'), note = b.querySelector('.sg-note');
     var near = function (i) { var r = [], x = i % C; if (x) r.push(i - 1); if (x < C - 1) r.push(i + 1); if (i >= C) r.push(i - C); if (i < C * (R - 1)) r.push(i + C); return r; };
@@ -275,7 +320,7 @@
     function paint() {
       grid.querySelector('polyline').setAttribute('points', way.map(function (i) { return (i % C * 100 + 50) + ',' + (Math.floor(i / C) * 100 + 50); }).join(' '));
       [].forEach.call(grid.querySelectorAll('i'), function (e, i) { e.classList.toggle('in', way.indexOf(i) >= 0); e.classList.remove('hint'); });
-      if (way.length === path.length) { lit += LV[lv][2]; lv++; down = false; note.innerHTML = '<b>All lit!</b> ' + lit + ' of 8 homes.'; var me = grid; setTimeout(function () { if (!me.isConnected) return; if (lv < 3) make(); else end('line', 'One line. Eight homes lit.', 'You never lifted your finger. One donor can do the same for up to eight people, with one yes.'); }, 1100); }
+      if (way.length === path.length) { lit += LV[lv][2]; lv++; down = false; note.innerHTML = '<b>All lit!</b> ' + lit + ' of 8 homes.'; var me = grid; setTimeout(function () { if (!me.isConnected) return; var sec = Math.round((Date.now() - began) / 1000); if (lv < 3) make(); else end('line', 'One line. Eight homes lit.', 'You never lifted your finger. One donor can do the same for up to eight people, with one yes.', false, { big: '8 of 8', unit: 'homes lit', line: 'In ' + (sec < 60 ? sec + ' seconds' : Math.floor(sec / 60) + ' min ' + sec % 60 + ' s') + (hints ? ', with ' + hints + (hints === 1 ? ' hint.' : ' hints.') : ', without a hint.'), msg: function () { return 'I joined eight homes with one line' + (hints ? '.' : ', without a single hint.') + '\n\nOne organ donor can do the same: a heart, two lungs, a liver, two kidneys, a pancreas and an intestine can reach up to eight people.'; }, short: function () { return 'I lit eight homes with one line. One organ donor can save up to eight lives.'; } }); }, 1100); }
     }
     function step(i) { if (way.length === path.length) return; var l = way[way.length - 1]; if (i === l) return; if (i === way[way.length - 2]) way.pop(); else if (open[i] && way.indexOf(i) < 0 && near(l).indexOf(i) >= 0) way.push(i); else return; paint(); }
     var cell = function (e) { var t = document.elementFromPoint(e.clientX, e.clientY); return t && t.hasAttribute && t.hasAttribute('data-c') && grid.contains(t) ? +t.getAttribute('data-c') : -1; };
@@ -286,7 +331,7 @@
     b.querySelector('.sg-row').addEventListener('click', function (e) {
       var a = e.target.getAttribute('data-a'); if (!a || way.length === path.length) return;
       if (a === 'undo' && way.length > 1) { way.pop(); paint(); } if (a === 'reset') { way = [path[0]]; paint(); }
-      if (a === 'hint') { var k = 0; while (k < way.length && way[k] === path[k]) k++; way = way.slice(0, k); paint(); grid.querySelector('[data-c="' + path[k] + '"]').classList.add('hint'); }
+      if (a === 'hint') { hints++; var k = 0; while (k < way.length && way[k] === path[k]) k++; way = way.slice(0, k); paint(); grid.querySelector('[data-c="' + path[k] + '"]').classList.add('hint'); }
     });
     make(); grid.focus({ preventScroll: true });
     return function () { removeEventListener('pointerup', up); removeEventListener('pointercancel', up); };
