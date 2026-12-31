@@ -526,5 +526,5 @@ html:not([data-theme="contrast"]) .lx-our-story .st-stage.dim[data-s="0"] { --sb
 html:not([data-theme="night"]):not([data-theme="contrast"]) .lx-our-story .st-stage.dim .st-go.o { background: #fff; color: #0E2A47; }
 .st-stage > .st-hear { position: absolute; z-index: 3; left: 0; top: 14px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 0 5px 5px 0; background: #fff; color: #0E2A47; box-shadow: 0 0 0 1.5px #B9CADB; cursor: pointer; } .st-stage > .st-hear[hidden] { display: none; } .st-stage > .st-hear svg { width: 22px; height: 22px; } .st-stage > .st-hear[aria-pressed="true"] { background: #F6B02C; } .st-stage > .st-hear span { right: auto; left: calc(100% + 6px); }
 
-/* the review button stays below the heartbeat */
-@media (min-width: 900px) { .lx-our-story .mfvote { bottom: 4px !important; padding: 11px 18px !important; } }
+/* the guide box leaves the speaker free */
+@media (min-width: 900px) { .lx-our-story .ask-nudge { right: 60px !important; } }
