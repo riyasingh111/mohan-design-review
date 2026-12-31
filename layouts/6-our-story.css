@@ -528,3 +528,6 @@ html:not([data-theme="night"]):not([data-theme="contrast"]) .lx-our-story .st-st
 
 /* the guide box leaves the speaker free */
 @media (min-width: 900px) { .lx-our-story .ask-nudge { right: 60px !important; } }
+
+/* ---- the giver on the swing ---- */
+.g-ropes { fill: none; stroke-linecap: round; } .g-name text { fill: #0E2A47; font-size: 19px; text-anchor: middle; } .g-name.ph { display: none; } @media (max-width: 899.98px) { .g-name.lp { display: none; } .g-name.ph { display: inline; } .g-name.ph text { font-size: 27px; } }

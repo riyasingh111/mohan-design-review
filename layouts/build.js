@@ -122,7 +122,7 @@ for (const l of L) {
     .replace('<body class="hx-home">', `<body class="hx-home lx lx-${l.id}">`)
     .replace('<link rel="icon"', `<link rel="stylesheet" href="layouts/shared.css?v=${V}"><link rel="stylesheet" href="layouts/${l.n}-${l.id}.css?v=${l.n === 6 ? 6 : V}">\n<meta name="robots" content="noindex">\n<link rel="icon"`)
     .replace(/<link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com[^>]+>/, m => l.n === 6 ? '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&family=Eczar:wght@500;600;700&display=swap">' : m)
-    .replace('</body>', `<script src="layouts/layouts.js?v=${V}" defer></script>${l.n === 6 ? '<script src="layouts/story.js?v=12" defer></script><script src="layouts/story-games.js?v=6" defer></script>' : ''}\n</body>`);
+    .replace('</body>', `<script src="layouts/layouts.js?v=${V}" defer></script>${l.n === 6 ? '<script src="layouts/story.js?v=13" defer></script><script src="layouts/story-games.js?v=7" defer></script>' : ''}\n</body>`);
   /* the name in full, as the Foundation gave it for this design; index.html still carries the old one */
   if (l.n === 6) out = out.replace(/Multi Organ Harvesting Aid Network/g, 'Multi Organ Hope and Advocacy Network');
   fs.writeFileSync(path.join(root, file), out);

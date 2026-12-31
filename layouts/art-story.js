@@ -26,9 +26,11 @@ const eight = () => `<defs><pattern id="st-mm" width="10" height="10" patternUni
     return `<path class="s-eight" pathLength="1" style="--k:${i}" d="${d}"/><path class="s-live" pathLength="1" style="--k:${i}" d="${d}"/>`;
   }).join('') + '<defs><radialGradient id="st-glow"><stop offset="0" stop-color="#FFF6DC"/><stop offset=".28" stop-color="#F9CF6B" stop-opacity=".85"/><stop offset="1" stop-color="#F6B02C" stop-opacity="0"/></radialGradient></defs><circle class="s-node" cx="1120" cy="520" r="11"/><g class="s-soul" display="none"></g>';
 
+/* eight different gifts, none twice: six organs, and two tissues (cornea and skin) */
+const GIFTS = ['Heart', 'Lung', 'Liver', 'Kidney', 'Pancreas', 'Intestine', 'Cornea', 'Skin'];
 const homes = () => {
-  const names = ['Heart', 'Left lung', 'Right lung', 'Liver', 'Left kidney', 'Right kidney', 'Pancreas', 'Intestine'];
-  const w = [...base['eight-windows'](none).matchAll(/<svg viewBox="0 0 100 100"[^>]*>([\s\S]*?)<\/svg>/g)].map(m => m[1]);
+  const names = GIFTS;
+    const w = [...base['eight-windows'](none).matchAll(/<svg viewBox="0 0 100 100"[^>]*>([\s\S]*?)<\/svg>/g)].map(m => m[1]);
   if (w.length !== 8) throw new Error('art: windows');
   let stars = '', seed = 11; const r = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   for (let i = 0; i < 40; i++) stars += `<circle cx="${(r() * 1600).toFixed(0)}" cy="${(r() * 330).toFixed(0)}" r="${(.8 + r() * 1.5).toFixed(1)}"/>`;
@@ -44,20 +46,37 @@ const wall = () => donors.map(([i, a, b, f], k) => {
   return `<g class="s-frame" style="--k:${k};transform-origin:${cx}px 24px" role="button" tabindex="0" data-lx-donor="${i}" aria-label="Read about ${a} ${b}"><rect x="${x + 5}" y="${y + 8}" width="${w}" height="${h}" rx="3" fill="#7A5316" opacity=".22"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="${e}"/><rect x="${x + 9}" y="${y + 9}" width="${w - 18}" height="${h - 18}" fill="#FFFDF7"/><rect x="${x + 18}" y="${y + 18}" width="${w - 36}" height="${h - 36}" fill="#EAF1F8"/><image href="${PH}${f}.jpg" x="${x + 18}" y="${y + 18}" width="${w - 36}" height="${h - 36}" preserveAspectRatio="xMidYMin slice"/><text x="${cx}" y="${y + h + 24}">${a}<tspan x="${cx}" dy="22">${b}</tspan></text></g>`;
 }).join('');
 
+/* the gifts, drawn small enough to hold (24 x 24) */
+const ORGAN = [
+  '<path d="M12 21s-8-5-9.600-10C1.200 7.500 3.500 4.500 6.800 4.500c2.300 0 4.200 1.300 5.200 3.200 1-1.900 2.900-3.200 5.200-3.200 3.300 0 5.600 3 4.400 6.500C20 16 12 21 12 21z" fill="#C1272D"/>',
+  '<path d="M14 2v8" stroke="#8A4A52" stroke-width="2.600" stroke-linecap="round"/><path d="M14 9c-1-3-4-4-6-1.500C4.500 12 3.500 17 4.500 20.500c.6 1.800 3 1.600 5 .7 2.600-1 5.500-1.200 5.500-4.200V9.500z" fill="#D9777E"/><path d="M13.500 11.500l-4 3.500M13.500 14l-3 3.500" stroke="#8A4A52" stroke-width="1.300" fill="none"/>',
+  '<path d="M2.500 9C5 4.500 14 4 21.500 7.500c.5 4-3 5.500-6 6.200-3 .8-4.300 5.600-8.500 5.800C3 19.500 1 13 2.500 9z" fill="#8F3B2E"/><path d="M13.500 6v8" stroke="#D08A72" stroke-width="1.300"/>',
+  '<path d="M9 2.500c6-1 10.500 4 10 10-.4 5.500-4.500 9.500-8.500 9-3.200-.5-4-4-1.800-6 1.500-1.400 1.500-3.200 0-4.500C5.500 8.500 5.500 3.200 9 2.500z" fill="#A8433F"/><path d="M9.500 13c-3 .3-4 2.500-4 7" fill="none" stroke="#E0A53A" stroke-width="2" stroke-linecap="round"/>',
+  '<path d="M2.500 10.500C3 6.500 7.500 6 10 8.500c3 2.500 6.500-1 11.500.5 1.500 1.500 0 4-3 4.200-3.500.2-5 3.300-9 4.300-4.500 1-7.500-3-7-7z" fill="#E0A53A"/><path d="M6 12c4 1.500 8-1 13-1" fill="none" stroke="#9A5B1F" stroke-width="1.300"/>',
+  '<path d="M4 5h13a3 3 0 0 1 0 5.200H7a3 3 0 0 0 0 5.300h10a2.700 2.700 0 0 1 0 5H8" fill="none" stroke="#D9777E" stroke-width="3.600" stroke-linecap="round" stroke-linejoin="round"/>',
+  '<path d="M1.500 12C6 5 18 5 22.500 12 18 19 6 19 1.500 12z" fill="#fff" stroke="#0E2A47" stroke-width="1.600"/><circle cx="12" cy="12" r="5" fill="#1F5C99"/><circle cx="12" cy="12" r="2.200" fill="#0E2A47"/><circle cx="14" cy="10" r="1.200" fill="#fff"/>',
+  '<path d="M7 21.500c-1.500-3-4-5-4.500-7.500 1.500-1 3 .2 4 1.700V5.500c0-1.800 2.500-1.800 2.600 0V3.600c0-1.800 2.600-1.800 2.600 0v1.300c.1-1.700 2.600-1.700 2.600 0v2.200c.2-1.500 2.500-1.500 2.500.2 0 5 .2 9-2.300 14.200z" fill="#C98A5E" stroke="#8F5B3A" stroke-width="1"/>'
+];
+/* the people who were waiting: [clothes, second colour, skin, hair colour, hair, size] */
+const WAIT = [['#1F5C99', '#EAF1F8', '#8F5B3A', '#14233A', 'short', .8], ['#EAF1F8', '#1F5C99', '#A9704A', '#DCE3EA', 'bun', 1], ['#D9822B', '#F2C14E', '#8F5B3A', '#D9822B', 'turban', 1.02], ['#F6E3BC', '#C98A2B', '#A9704A', '#14233A', 'long', 1], ['#BFE0F2', '#1F5C99', '#8F5B3A', '#14233A', 'plait', .78], ['#17487A', '#F2C14E', '#A9704A', '#14233A', 'short', 1.02], ['#8A4A6B', '#F6E3BC', '#8F5B3A', '#14233A', 'long', 1], ['#EAF1F8', '#D9822B', '#A9704A', '#DCE3EA', 'short', 1]];
+const HAIR = { short: '<path d="M-12.500-63c-1-14 6-17 12.500-17s13.500 3 12.500 17c-6-6-18-7-25 0z"/>', bun: '<circle cx="11" cy="-74" r="6"/><path d="M-12.500-62c-1-15 6-18 12.500-18s13.500 3 12.500 18c-6-7-18-8-25 0z"/>', long: '<path d="M-13-62c0-15 6-18 13-18s13 3 13 18v22h-5v-24c-6-4-12-4-16 0v24h-5z"/>', plait: '<path d="M-12.500-62c-1-15 6-18 12.500-18s13.500 3 12.500 18c-6-7-18-8-25 0z"/><path d="M10-66c10 4 8 16 5 28h-4c1-10 2-18-3-24z"/>', turban: '<path d="M-14-64c-3-15 6-20 14-20s17 5 14 20c-8-7-20-7-28 0z"/><path d="M-10.500-58c1 13 20 13 21 0-6 4-15 4-21 0z" fill="#14233A"/>' };
+const BODY = 'M-18 0c-2-34 3-50 18-50s20 16 18 50z';
+const person = ([a, b, skin, hc, h, z], i) => {
+  const x = n1(812 + i * 99.4), w = [GIFTS[i].length * 8.8 + 15, GIFTS[i].length * 13.2 + 20], up = i % 2 ? 30 : 0;
+  return `<g class="g-one" data-z="${z}" data-x="${x}" transform="translate(${x} 548)"><g transform="scale(${n1(z * 1.24)})"><g fill="#8FA79B"><path d="${BODY}"/><circle cy="-62" r="12.500"/>${i === 6 ? '<path class="g-cane" d="M-20 0L-28-36" stroke="#8FA79B" stroke-width="3" stroke-linecap="round"/>' : ''}</g><g class="g-lit"><path d="${BODY}" fill="${a}"/><path d="M-13-43c5-6 10-7 15-7 10 14 14 30 14.500 50H8C6-18-2-32-13-43z" fill="${b}" opacity=".85"/><circle cy="-62" r="12.500" fill="${skin}"/><g fill="${hc}">${HAIR[h]}</g><path d="M-15-36c1 9 6 12 12 11M15-36c-1 9-6 12-12 11" fill="none" stroke="${skin}" stroke-width="5.500" stroke-linecap="round"/></g></g>` +
+    [0, 1].map(k => { const y = k ? -146 - up : -132, W = w[k]; return `<g class="g-name ${k ? 'ph' : 'lp'}"><rect x="${n1(-W / 2)}" y="${y}" width="${n1(W)}" height="${k ? 34 : 26}" rx="4" fill="#fff"/><text y="${y + (k ? 25 : 19)}">${GIFTS[i]}</text></g>`; }).join('') + '</g>';
+};
+/* she swings from one to the next and leaves each a different gift. Nobody receives the same one twice */
+const giver = () => '<g class="g-ropes" stroke="#8A5A2E" stroke-width="2.600"><path/><path/></g><g class="g-her"><circle class="g-halo" cx="0" cy="-34" r="74" fill="url(#st-glow)" opacity=".55"/><g transform="scale(.7) translate(-574 -614)"><g class="g-bag"><path d="M548 606c-34 6-48-14-40-34 5-13 14-18 24-22l-5-10h22l-4 10c12 8 16 40 3 56z" fill="#F6E3BC"/><path d="M526 549c7 4 14 4 20 0" fill="none" stroke="#9A5B1F" stroke-width="3.500" stroke-linecap="round"/><path d="M518 578c6-6 18-6 26 0" fill="none" stroke="#D9822B" stroke-width="3"/></g><path d="M536 610h76v8h-76z" fill="#8A5A2E"/><circle cx="574" cy="528" r="17" fill="#8F5B3A"/><path d="M556 526c-2-22 12-28 20-28s20 6 17 26c-8-8-20-10-37 2z" fill="#14233A"/><path d="M558 520c-14 4-18 18-14 32 8-6 14-16 18-26z" fill="#14233A"/><path d="M556 612c-2-42 4-64 20-64s22 22 20 64z" fill="#F2C14E"/><path d="M558 604h36l30 18-6 12-34-14-28-2z" fill="#D9A93A"/><path d="M618 624l20 24-10 6-18-22z" fill="#8F5B3A"/><path d="M560 566l-10-18M592 566l24 14" stroke="#8F5B3A" stroke-width="8" stroke-linecap="round"/></g></g>';
 const tree = () => {
   let t = take(base['living-tree'](none), 'swing below">', '</svg>');
-  const lamps = [];
-  t = t.replace(/<path d="M-2600[^>]*\/>/g, '')
-    .replace(/<g class="lx-lamp"[\s\S]*?<\/g>/g, m => { lamps.push(m.replace(/d="M(\d+) (\d+)v(\d+)"/, (_, x, y, v) => `d="M${x} ${y - 170}v${+v + 170}"`)); return ''; })
-    .replace('M560 330L548 612M610 330L598 612', 'M561 296L548 612M611 296L598 612');
-  if (lamps.length !== 8) throw new Error('art: lamps');
-  /* a pair is two lives, so each one says which side it is */
-  [[1, 'Left', 'lung'], [2, 'Right', 'lung'], [4, 'Left', 'kidney'], [5, 'Right', 'kidney']].forEach(([i, a, b]) => { const was = lamps[i]; lamps[i] = was.replace(/<text x="(\d+)" y="(\d+)">[^<]*<\/text>/, (_, x, y) => `<text x="${x}" y="${y}">${a}<tspan x="${x}" dy="23">${b}</tspan></text>`); if (lamps[i] === was) throw new Error('art: lamp label'); });
-  lamps[3] = `<g transform="translate(24)">${lamps[3]}</g>`; lamps[7] = `<g transform="translate(0 20)">${lamps[7]}</g>`; lamps[5] = `<g transform="translate(6 -26)">${lamps[5]}</g>`;
-  /* the lamps hang behind the leaves, so every string comes out of the tree */
-  const at = t.lastIndexOf('<', t.indexOf('#17633F'));
-  t = (t.slice(0, at) + lamps.join('') + t.slice(at)).replace(/class="lx-/g, 'class="s-');
-  return `<path d="M-1200 575H-20C300 575 620 560 860 540s500-20 780 10h500v100H-1200z" fill="#1E7B4F"/><g class="s-grow"><g transform="translate(770 58) scale(.7)">${t}</g></g>`;
+  t = t.replace(/<path d="M-2600[^>]*\/>/g, '').replace(/<g class="lx-lamp"[\s\S]*?<\/g>/g, '');
+  const s = t.indexOf('<g class="lx-swing">'), e = t.indexOf('<path d="M770 700'); if (s < 0 || e < s) throw new Error('art: swing');
+  t = t.slice(0, t.lastIndexOf('<g class="lx-swing">')) ;
+  /* she hangs behind the front leaves, so the ropes come out of the tree */
+  const leaf = '<path transform="translate(290 170) scale(1.7)"', at = t.indexOf(leaf); if (at < 0) throw new Error('art: leaf');
+  t = t.slice(0, at) + '<g transform="scale(1.428571) translate(-770 -58)">' + giver() + '</g>' + t.slice(at);
+  return `<path d="M-1200 575H-20C300 575 620 560 860 540s500-20 780 10h500v100H-1200z" fill="#1E7B4F"/><g class="s-grow"><g transform="translate(770 58) scale(.7)">${t}</g></g><g class="g-all">${WAIT.map(person).join('')}${ORGAN.map(o => `<g class="g-gift"><circle r="32" fill="url(#st-glow)" opacity=".9"/><circle r="17" fill="#FFFDF7"/><g transform="translate(-12 -12)">${o}</g></g>`).join('')}</g>`;
 };
 
 const table = id => {
@@ -84,9 +103,9 @@ const TELL = 'https://wa.me/?text=' + encodeURIComponent('I have decided to be a
 const cta = l => `<p class="st-cta">${l.map(([h, t, c]) => `<a class="st-go${c ? ' ' + c : ''}" href="${h}"${/^http/.test(h) ? ' target="_blank" rel="noopener"' : ''}>${t}</a>`).join('')}</p>`;
 const T = [
   ['line', 'A goodbye', 'A goodbye can be someone’s beginning.', 'One donor can save up to eight lives. A father back at work, a child back at school.', [['donorcard.html', 'Pledge your organs', ''], [TELL, 'Tell my family', 'o']]],
-  ['homes', 'Eight homes', 'One yes, and eight homes stay lit.', 'A heart, two lungs, a liver, two kidneys, a pancreas and an intestine. One family’s decision can reach eight others.', [['#figures', 'See who is waiting', ''], ['donorcard.html', 'Pledge organs', 'g']]],
+  ['homes', 'Eight homes', 'One yes, and eight homes stay lit.', 'A heart, a lung, a liver, a kidney, a pancreas, an intestine, a cornea and skin. One family’s decision can reach eight others.', [['#figures', 'See who is waiting', ''], ['donorcard.html', 'Pledge organs', 'g']]],
   ['wall', 'Remembered', 'Someone’s mother. Always someone’s family.', 'In their hardest hour, these families said yes. Tap a frame to read their story.', [['#memorial', 'Meet the donors', ''], ['donorcard.html', 'Pledge organs', 'g']]],
-  ['tree', 'Still growing', 'What you leave behind can keep growing.', 'Each lamp is a life one donor can save. The people below may never know who planted it.', [['help.html', 'Donate funds', ''], ['donorcard.html', 'Pledge organs', 'g']]],
+  ['tree', 'Still growing', 'What you leave behind can keep growing.', 'One donor, eight different gifts. Each one goes to someone who was waiting, and life goes on.', [['help.html', 'Donate funds', ''], ['donorcard.html', 'Pledge organs', 'g']]],
   ['table', 'Tonight', 'The kindest conversation you can have.', 'Tell your family tonight. One day, they will be asked.', [['#lx-talk', 'Start the talk', ''], ['donorcard.html', 'Pledge organs', 'g']]]
 ];
 
