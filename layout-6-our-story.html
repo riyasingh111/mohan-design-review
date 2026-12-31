@@ -14,8 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&family=Eczar:wght@500;600;700&display=swap">
 <script>(function(){try{var d=document.documentElement;["theme","size","spacing","links","motion","easy"].forEach(function(k){var v=localStorage.getItem("mf-"+k);if(v)d.setAttribute("data-"+k,v);});}catch(e){}})();</script>
-<script>(function(){var d=document.documentElement;try{var force=/[?&]splash=1/.test(location.search),off=/[?&]nosplash/.test(location.search)||sessionStorage.getItem("mf-splash")||localStorage.getItem("mf-motion")==="reduce"||localStorage.getItem("mf-easy")||(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches);if(force||!off){d.setAttribute("data-splash","on");sessionStorage.setItem("mf-splash","1");}else d.setAttribute("data-splash","off");}catch(e){d.setAttribute("data-splash","off");}})();</script>
-<link rel="stylesheet" href="layouts/6-our-story.min.css?v=622ec6">
+<link rel="stylesheet" href="layouts/6-our-story.min.css?v=c8d519">
 
 
 
@@ -55,20 +54,6 @@
   <symbol id="i-pin" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></g></symbol>
 </svg>
 
-<!-- Opening intro: a heartbeat line that loops into the green ribbon. Plays once per visit; skippable; never for reduced motion. -->
-<div class="hx-splash" id="hx-splash" role="presentation">
-  <div class="hx-sp-glow" aria-hidden="true"></div>
-  <div class="hx-sp-stage" aria-hidden="true">
-    <svg class="hx-sp-line" viewBox="0 0 600 240" preserveAspectRatio="xMidYMid meet">
-      <defs><linearGradient id="spg" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#6FDC9F" stop-opacity="0"/><stop offset=".18" stop-color="#6FDC9F"/><stop offset=".5" stop-color="#2FBF77"/><stop offset=".82" stop-color="#6FDC9F"/><stop offset="1" stop-color="#6FDC9F" stop-opacity="0"/></linearGradient></defs>
-      <path class="hx-sp-path" pathLength="1000" d="M0 190 H110 L128 162 L146 214 L166 128 L186 222 L204 190 H270 L306 118 C320 90 324 76 312 62 C304 52 296 52 288 62 C276 76 280 90 294 118 L330 190 H396 L414 162 L432 214 L452 128 L472 222 L490 190 H600"/>
-    </svg>
-    <p class="hx-sp-name">MOHAN Foundation</p>
-    <p class="hx-sp-tag">Pass the gift of life on</p>
-  </div>
-  <button type="button" class="hx-sp-sound" data-splash-sound><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="M4 9v6h4l5 4V5L8 9H4z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg>Sound on</button>
-  <button type="button" class="hx-sp-skip" data-skip-splash>Skip intro</button>
-</div>
 <a class="skip" href="#main">Skip to content</a>
 
 <!-- ============ TOP RAIL ============ -->
@@ -696,7 +681,7 @@
     <details class="hx-fcol hx-fpol" open><summary>Policies and legal</summary><ul class="hx-policies">
       <li><a href="intellectual-property-rights-policy.html">Intellectual Property Rights</a></li><li><a href="privacy-policy.html">Privacy</a></li><li><a href="terms-of-use.html">Terms and conditions</a></li><li><a href="https://www.mohanfoundation.org/images/MF-POSH-Policy-WRL.pdf">POSH Policy</a></li><li><a href="registration-documents.html">Registration documents</a></li><li><a href="digital-health-and-safety-policy.html">Digital Health &amp; Safety</a></li><li><a href="disability-and-discrimination-policy.html">Disability and Discrimination</a></li><li><a href="equal-treatment-policy.html">Equal Treatment</a></li><li><a href="complaint-policy-and-procedures.html">Complaints</a></li><li><a href="money-back-guarantee-policy.html">Money-back Guarantee</a></li><li><a href="data-protection-policy.html">Data Protection</a></li><li><a href="unsubscribe.html">Unsubscribe</a></li><li><a href="sitemap.html">All pages</a></li>
     </ul></details>
-    <p>© <span data-year>2026</span> MOHAN Foundation. All rights reserved. Hosting and technology support for over 20 years by <a href="https://www.medindia.net/about.asp" rel="noopener" target="_blank">Medindia</a>. <button type="button" class="hx-replay" data-replay-intro>Replay intro</button></p>
+    <p>© <span data-year>2026</span> MOHAN Foundation. All rights reserved. Hosting and technology support for over 20 years by <a href="https://www.medindia.net/about.asp" rel="noopener" target="_blank">Medindia</a>.</p>
     <p class="hx-disc">Disclaimer: The content of this site is for information only. Always seek the advice of your physician or other qualified healthcare professional with any questions about a medical condition.</p>
   </div></div>
 </footer>
@@ -735,9 +720,9 @@
 <script src="js/site.js" defer></script>
 <script src="js/kb.js" defer></script>
 <script src="js/assistant.js?v=36" defer></script>
-<script src="js/home-new.js?v=36" defer></script>
+<script src="js/home-new.js?v=37" defer></script>
 <script src="js/hx-tools.js?v=1" defer></script>
-<script src="layouts/layouts.js?v=3" defer></script><script src="layouts/story.js?v=13" defer></script><script src="layouts/story-games.js?v=7" defer></script>
-<script src="js/review.js?v=1798709728752" defer></script>
+<script src="layouts/layouts.js?v=3" defer></script><script src="layouts/story.js?v=14" defer></script><script src="layouts/story-games.js?v=7" defer></script>
+<script src="js/review.js?v=1798715136949" defer></script>
 </body>
 </html>

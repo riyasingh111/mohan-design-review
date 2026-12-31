@@ -67,11 +67,11 @@
   }
   function settle() { cancelAnimationFrame(frame); frame = 0; line.style.strokeDasharray = line.style.strokeDashoffset = ''; line.removeAttribute('transform'); node.removeAttribute('transform'); soul.setAttribute('display', 'none'); stage.classList.remove('dim'); eight.forEach(function (e) { e.style.cssText = e.style.cssText.replace(/(opacity|stroke-dash[a-z]+):[^;]+;?/g, ''); }); lives.forEach(function (e) { e.style.opacity = 0; }); }
   function now() { return snd ? Math.max(0, snd.ac.currentTime - snd.t0) : (performance.now() - s0) / 1000; }
-  function tick() { if (still()) { settle(); return; } if (root.getAttribute('data-splash') === 'on') s0 = performance.now(); if (!hold.away || snd) draw(now()); frame = requestAnimationFrame(tick); }
+  function tick() { if (still()) { settle(); return; } if (!hold.away || snd) draw(now()); frame = requestAnimationFrame(tick); }
   function play() { settle(); s0 = performance.now(); if (still()) return; draw(0); frame = requestAnimationFrame(tick); }
 
   var pics = $$('.st-pic', stage), says = $$('.st-say', stage), steps = $$('[data-st]'), bar = $('.st-steps'), pause = $('.st-pause'), at = 0, timer = 0, left = 0, since = 0;
-  var hold = { off: still(), hover: false, focus: false, away: false, typing: false, splash: root.getAttribute('data-splash') === 'on' }, want = false;
+  var hold = { off: still(), hover: false, focus: false, away: false, typing: false }, want = false;
   function free() { for (var k in hold) if (hold[k]) return false; return !document.hidden && !$('dialog[open]') && !document.body.classList.contains('touring'); }
   function run() { clearTimeout(timer); if (since) { left -= Date.now() - since; since = 0; } var go = free(); bar.style.setProperty('--run', go ? 'running' : 'paused'); if (go) { since = Date.now(); timer = setTimeout(function () { since = 0; if (free()) show((at + 1) % pics.length); else { left = 600; run(); } }, Math.max(300, left)); } }
   function show(i, byHand) {
@@ -92,7 +92,6 @@
   stage.addEventListener('touchend', function (e) { if (x0 === null) return; var dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null; if (Math.abs(dx) > 50 && Math.abs(dx) > 1.6 * Math.abs(dy)) show((at + (dx < 0 ? 1 : pics.length - 1)) % pics.length, true); }, { passive: true });
   stage.addEventListener('keydown', function (e) { var f = e.target.closest('.s-frame'); if (f && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); f.dispatchEvent(new MouseEvent('click', { bubbles: true })); } });
   label(); show(0);
-  if (hold.splash) new MutationObserver(function (m, o) { if (root.getAttribute('data-splash') !== 'on') { o.disconnect(); s0 = performance.now(); set('splash', false); } }).observe(root, { attributes: true, attributeFilter: ['data-splash'] });
 
   /* the sound is made here, not downloaded, so every beep sits exactly on its peak. It plays only when someone asks */
   var hear;

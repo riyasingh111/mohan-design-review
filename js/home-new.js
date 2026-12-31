@@ -17,74 +17,6 @@
   };
   var ICON = function (id) { return '<svg aria-hidden="true"><use href="#i-' + id + '"/></svg>'; };
 
-  /* ---------- Opening intro: skip, finish, replay ---------- */
-  var splash = $('#hx-splash'), afterQ = [];
-  // Run things (count-ups, reveals) only once the intro is out of the way
-  var afterSplash = function (fn) { if (root.getAttribute('data-splash') === 'on') afterQ.push(fn); else fn(); };
-  var endSplash = function () {
-    if (!splash) return;
-    root.setAttribute('data-splash', 'off');
-    var s = splash; splash = null; setTimeout(function () { if (s.parentNode) s.parentNode.removeChild(s); }, 450);
-    setTimeout(function () { afterQ.splice(0).forEach(function (f) { f(); }); }, 300);
-    stopSound();
-  };
-
-  /* Intro sound: a soft heartbeat and a gentle chime, synthesised (no audio file).
-     Browsers only allow sound after a tap, so it plays on its own where allowed,
-     otherwise the "Sound on" button starts it from the current moment. */
-  var AC = window.AudioContext || window.webkitAudioContext, actx = null, master = null, soundT0 = performance.now(), soundOn = false;
-  var CUES = [[1.55, 'beat'], [2.25, 'chime'], [2.65, 'beat'], [3.75, 'beat']];
-  function thump(at, vol) {
-    var o = actx.createOscillator(), g = actx.createGain();
-    o.type = 'sine'; o.frequency.setValueAtTime(78, at); o.frequency.exponentialRampToValueAtTime(42, at + .22);
-    g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + .02); g.gain.exponentialRampToValueAtTime(0.0001, at + .32);
-    o.connect(g); g.connect(master); o.start(at); o.stop(at + .35);
-  }
-  function chime(at) {
-    [[523.25, .05], [783.99, .035], [1046.5, .025]].forEach(function (p, k) {
-      var o = actx.createOscillator(), g = actx.createGain(), t = at + k * .09;
-      o.type = 'sine'; o.frequency.value = p[0];
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(p[1], t + .03); g.gain.exponentialRampToValueAtTime(0.0001, t + 2.2);
-      o.connect(g); g.connect(master); o.start(t); o.stop(t + 2.3);
-    });
-  }
-  function playCues() {
-    if (soundOn || !actx) return; soundOn = true;
-    var el = (performance.now() - soundT0) / 1000, now = actx.currentTime;
-    CUES.forEach(function (c) {
-      var d = c[0] - el; if (d < -0.05) return;
-      var at = now + Math.max(0, d);
-      if (c[1] === 'chime') chime(at); else { thump(at, .5); thump(at + .24, .32); }
-    });
-  }
-  function stopSound() { if (master && actx) { try { master.gain.setTargetAtTime(0, actx.currentTime, .4); } catch (e) {} } }
-  function setupSound() {
-    if (!AC || !splash) return;
-    try { actx = new AC(); master = actx.createGain(); master.gain.value = .8; master.connect(actx.destination); } catch (e) { return; }
-    var btn = $('[data-splash-sound]', splash);
-    var tryPlay = function () { if (actx.state === 'running') { playCues(); if (btn) btn.hidden = true; } };
-    if (store.get('sound') !== 'off') { var p = actx.resume(); if (p && p.then) p.then(tryPlay, function () {}); setTimeout(tryPlay, 120); }
-    if (btn) btn.addEventListener('click', function (e) {
-      e.stopPropagation(); store.set('sound', 'on');
-      actx.resume().then(function () { playCues(); btn.hidden = true; });
-    });
-  }
-
-  if (splash) {
-    if (root.getAttribute('data-splash') !== 'on') { splash.remove(); splash = null; }
-    else {
-      setupSound();
-      var skip = function () { if (splash) { splash.classList.add('gone'); endSplash(); } };
-      splash.addEventListener('click', skip);
-      document.addEventListener('keydown', function onK(e) { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { skip(); document.removeEventListener('keydown', onK); } });
-      splash.addEventListener('animationend', function (e) { if (e.target === splash && e.animationName === 'hx-sp-out') endSplash(); });
-      setTimeout(endSplash, 5200); // safety net
-    }
-  }
-  $$('[data-replay-intro]').forEach(function (b) {
-    b.addEventListener('click', function () { try { sessionStorage.removeItem('mf-splash'); } catch (e) {} location.href = location.pathname + '?splash=1'; });
-  });
-
   /* ---------- Generic modal ---------- */
   var modal = $('#hx-modal'), modalBody = $('#hx-modal-body');
   function openModal(html, cls) {
@@ -312,14 +244,12 @@
     var step = function (t) { if (!t0) t0 = t; var p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3); el.textContent = Math.round(to * e).toLocaleString('en-IN'); if (p < 1) requestAnimationFrame(step); };
     requestAnimationFrame(step);
   }
-  // Fires once the element is properly on screen, and never while the intro is still playing
+  // Fires once the element is properly on screen
   function onView(el, fn, th) {
     if (!el) return;
-    afterSplash(function () {
-      if (!('IntersectionObserver' in window)) { fn(); return; }
-      var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { io.disconnect(); setTimeout(fn, 150); } }); }, { threshold: th || .5 });
-      io.observe(el);
-    });
+    if (!('IntersectionObserver' in window)) { fn(); return; }
+    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { io.disconnect(); setTimeout(fn, 150); } }); }, { threshold: th || .5 });
+    io.observe(el);
   }
   // Numbers sit at 0 until you reach them, so the count-up is actually seen
   if (!still()) $$('[data-count]').forEach(function (b) { b.textContent = '0'; });
@@ -999,7 +929,7 @@
   var RIP = '.hx-quick a, .hx-actlist button, .hx-nr-item, .hx-courses a, .hx-inv, .hx-datestrip button, .hx-sv-opts button, .hx-up-list li, .hx-matches button, .hx-organs button, .hx-hap-seg button, .hx-nr-seg button, .hx-donor, .hx-act, .btn, .hx-mcall, .hx-maptoggle';
   document.addEventListener('pointerdown', function (e) {
     if (still()) return;
-    var el = e.target.closest(RIP); if (!el || el.closest('.hx-splash')) return;
+    var el = e.target.closest(RIP); if (!el) return;
     el.classList.add('hx-rip-host');
     var r = el.getBoundingClientRect(), s = Math.max(r.width, r.height) * 2.2, sp = document.createElement('span');
     sp.className = 'hx-ripple'; sp.style.width = sp.style.height = s + 'px';
