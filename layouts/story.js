@@ -4,14 +4,15 @@
   var $ = function (s, c) { return (c || document).querySelector(s); }, $$ = function (s, c) { return Array.prototype.slice.call((c || document).querySelectorAll(s)); };
   var root = document.documentElement, hero = $('.lx-hero'), stage = $('.st-stage'); if (!stage) return;
   var still = function () { return root.getAttribute('data-motion') === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches; };
-  var TIME = [11500, 8000, 9000, 8000, 11000];                      /* how long each theme stays, in milliseconds */
+  var TIME = [22500, 8000, 9000, 8000, 11000];                      /* how long each theme stays, in milliseconds */
 
   /* a phone shows the picture side of the canvas */
   var art = $('.st-art', stage), narrow = matchMedia('(max-width: 899.98px)');
   var fit = function () { art.setAttribute('viewBox', narrow.matches ? '760 4 800 575' : '0 0 1600 620'); }; fit(); narrow.addEventListener('change', fit);
 
   /* the line: every shape is measured at the same number of points, so one can bend into another */
-  var line = $('.st-line'), shapes = line.getAttribute('data-shapes').split('|'), N = 420, small = line.getAttribute('data-small'); if (narrow.matches) { shapes[0] = small; $('#st-ecg .live').setAttribute('offset', '.61'); $('#st-ecg .gone').setAttribute('offset', '.615'); }
+  var line = $('.st-line'), shapes = line.getAttribute('data-shapes').split('|'), N = 420, small = line.getAttribute('data-small'); var phone = narrow.matches; if (phone) shapes[0] = still() ? line.getAttribute('data-still') : small;
+  var E = JSON.parse(line.getAttribute('data-ecg'))[phone ? 'small' : 'big']; (function () { var o = phone && still() ? 1010 : E.x[2]; $('#st-ecg .live').setAttribute('offset', (o - 26) / 1600); $('#st-ecg .gone').setAttribute('offset', (o + 14) / 1600); })();
   var pts = shapes.map(function (d) {
     var p = document.createElementNS('http://www.w3.org/2000/svg', 'path'), a = [], i, q, L; p.setAttribute('d', d); L = p.getTotalLength();
     for (i = 0; i <= N; i++) { q = p.getPointAtLength(L * i / N); a.push(q.x, q.y); } return a;
@@ -27,12 +28,54 @@
     })();
   }
 
+  /* one clock runs the opening, so the drawing and the sound can never drift apart (seconds)
+     0 healthy, T1 it flutters and slows, T2 flat, T3 the light leaves the red heartbeat and runs along the flat line, T4 it reaches eight people, T5 eight hearts beat together */
+  var T1 = 4.2, T2 = 7.8, T3 = 11.2, T4 = 14, T5 = 18.2, GAP = .3, GROW = 1.9, BEAT = .8, STEP = 2.35 * 33;
+  var eight = $$('.s-eight', stage), lives = $$('.s-live', stage), node = $('.s-node', stage), soul = $('.s-soul', stage), NS = 'http://www.w3.org/2000/svg', tabs = [], lineTab = null, s0 = 0, frame = 0, snd = null, bits = [], heads = [], veil = [], glow, way, trail, from = Math.max(E.x[1] - 40, phone ? 800 : 0);
+  var first = function (i) { return 1236 + 2 + (i * 29) % 46 + 33; };                       /* where the first peak of each new heart stands */
+  var when = function (x) { var X = E.x, T = [0, T1, T2, T3], k = x < X[1] ? 0 : x < X[2] ? 1 : 2; return T[k] + (x - X[k]) / (X[k + 1] - X[k]) * (T[k + 1] - T[k]); };
+  var where = function (t) { var X = E.x, T = [0, T1, T2, T3], k = t < T1 ? 0 : t < T2 ? 1 : 2; return X[k] + Math.min(1, (t - T[k]) / (T[k + 1] - T[k])) * (X[k + 1] - X[k]); };
+  function table(p, n) { var L = p.getTotalLength(), xs = [], i; for (i = 0; i <= n; i++) xs.push(p.getPointAtLength(L * i / n).x); return function (x) { var a = 0, b = n, m; if (x <= xs[0]) return 0; if (x >= xs[n]) return 1; while (b - a > 1) { m = (a + b) >> 1; if (xs[m] < x) a = m; else b = m; } return (a + (x - xs[a]) / (xs[b] - xs[a] || 1)) / n; }; }
+  function make(tag, cls) { var e = document.createElementNS(NS, tag); if (cls) e.setAttribute('class', cls); soul.appendChild(e); return e; }
+  function light() {
+    if (glow) return; way = document.createElementNS(NS, 'path'); way.setAttribute('d', 'M' + from + ' 520H1120'); way.len = way.getTotalLength();
+    var i, c; trail = make('path', 't'); trail.setAttribute('d', shapes[0]); trail.setAttribute('pathLength', 1); for (i = 0; i < 5; i++) veil.push(make('path', 'v'));
+    for (i = 0; i < 34; i++) { c = make('circle', 'b'); c.setAttribute('r', (1.6 + (i * 7 % 10) * .34).toFixed(1)); bits.push(c); }
+    glow = make('circle', 'g'); glow.setAttribute('r', 74); for (i = 0; i < 8; i++) { c = make('circle', 'g'); c.setAttribute('r', 30); heads.push(c); }
+  }
+  function on(p, off) { p = Math.max(0, Math.min(1, p)); var a = way.getPointAtLength(way.len * p), b = way.getPointAtLength(Math.min(way.len, way.len * p + 2)), dx = b.x - a.x, dy = b.y - a.y, m = Math.sqrt(dx * dx + dy * dy) || 1, w = off * Math.sin(Math.PI * p); return [a.x - dy / m * w, a.y + dx / m * w]; }
+  function shine(c, x, y, o) { c.setAttribute('cx', x.toFixed(1)); c.setAttribute('cy', y.toFixed(1)); c.setAttribute('opacity', o.toFixed(2)); }
+  function draw(t) {
+    var i, k, x, f, u, q, d;
+    if (t < T3) { if (!lineTab) lineTab = table(line, 900); x = where(t); f = lineTab(x); line.style.strokeDasharray = '1 1'; line.style.strokeDashoffset = 1 - f; } else line.style.strokeDasharray = 'none';
+    if (phone) { x = where(Math.min(t, T3)); k = Math.min(1480, 760 + x - E.x[0]); if (t > T2) k += (1120 - k) * Math.min(1, (t - T2) / (T3 - T2)); line.setAttribute('transform', 'translate(' + Math.max(0, k - x).toFixed(1) + ' 0)'); }
+    stage.classList.toggle('dim', t > T2 + .5 && t < T4 - .15);
+    u = (t - (T4 - .35)) / 1.1; node.setAttribute('transform', 'translate(1120 520) scale(' + (u <= 0 ? 0 : u < .4 ? 2.4 * u / .4 : u < 1 ? 2.4 - 1.4 * (u - .4) / .6 : 1).toFixed(2) + ') translate(-1120 -520)');
+    var lit = t > T3 - .1 && t < T5; soul.setAttribute('display', lit ? 'inline' : 'none'); if (t > T2 && t < T3) { light(); i = tabs.length; if (i < 8) tabs.push(table(eight[i], 160)); }
+    if (lit) {
+      light(); u = Math.max(0, (t - T3) / (T4 - T3)); u = (u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2); if (t > T4) u = 1 + (t - T4) * .7; var a0 = lineTab(from + (1120 - from) * Math.max(0, Math.min(1, u - .5))), a1 = lineTab(from + (1120 - from) * Math.min(1, u)); var fade = Math.min(1, (t - T3 + .1) / .6);
+      q = on(u, 0); glow.setAttribute('r', (t > T4 ? 74 - 44 * Math.min(1, (t - T4) / (7 * GAP)) : 34 + 40 * fade).toFixed(1)); shine(glow, q[0], q[1], t > T4 ? Math.max(0, Math.min(1, (T4 + 7 * GAP + .4 - t) / .8)) : fade); trail.style.strokeDasharray = Math.max(.0001, a1 - a0).toFixed(4) + ' 2'; trail.style.strokeDashoffset = (-a0).toFixed(4); trail.setAttribute('opacity', (fade * (t > T4 ? Math.max(0, 1 - (t - T4) / 1.2) : 1)).toFixed(2));
+      veil.forEach(function (v, n) { d = ''; for (k = 0; k <= 22; k++) { var p = u - .42 * k / 22; if (p < 0) break; if (p > 1) continue; q = on(p, Math.sin(p * 11 + n * 1.6 + t * 1.7) * (5 + n * 4)); d += (d ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1); } v.setAttribute('d', d || 'M0 0'); v.setAttribute('opacity', (fade * (.95 - n * .13)).toFixed(2)); });
+      bits.forEach(function (c, n) { var p = u - (n * 13 % 34) / 34 * .5; if (p <= 0 || p >= 1) { c.setAttribute('opacity', 0); return; } q = on(p, Math.sin(n * 2.4 + t * (1 + n % 3 * .4)) * (6 + n % 5 * 6)); shine(c, q[0], q[1], .45 + .5 * Math.sin(t * 5 + n) * Math.sin(t * 5 + n)); });
+    }
+    for (i = 0; i < 8; i++) {
+      u = (t - T4 - i * GAP) / GROW; if (u >= 0 && !tabs[i]) while (tabs.length <= i) tabs.push(table(eight[tabs.length], 160));
+      f = u <= 0 ? 0 : u >= 1 ? 1 : tabs[i](1120 + 600 * u); eight[i].style.opacity = u <= 0 ? 0 : 1; eight[i].style.strokeDasharray = f < 1 ? '1 1' : 'none'; eight[i].style.strokeDashoffset = f < 1 ? 1 - f : 0;
+      if (lit) { if (u > 0 && u < 1) { q = eight[i].getPointAtLength(eight[i].getTotalLength() * f); shine(heads[i], q.x, q.y, 1); } else heads[i].setAttribute('opacity', 0); }
+      if (t > T5 - 1.9 && u >= 1) { k = (t - T5 + 1.9) % 6.4 - 1.9; x = first(i) + k / BEAT * STEP; f = tabs[i](x); lives[i].style.strokeDashoffset = .0175 - f; lives[i].style.opacity = x > 1122 && x < 1640 ? 1 : 0; } else lives[i].style.opacity = 0;
+    }
+  }
+  function settle() { cancelAnimationFrame(frame); frame = 0; line.style.strokeDasharray = line.style.strokeDashoffset = ''; line.removeAttribute('transform'); node.removeAttribute('transform'); soul.setAttribute('display', 'none'); stage.classList.remove('dim'); eight.forEach(function (e) { e.style.cssText = e.style.cssText.replace(/(opacity|stroke-dash[a-z]+):[^;]+;?/g, ''); }); lives.forEach(function (e) { e.style.opacity = 0; }); }
+  function now() { return snd ? Math.max(0, snd.ac.currentTime - snd.t0) : (performance.now() - s0) / 1000; }
+  function tick() { if (still()) { settle(); return; } if (root.getAttribute('data-splash') === 'on') s0 = performance.now(); if (!hold.away || snd) draw(now()); frame = requestAnimationFrame(tick); }
+  function play() { settle(); s0 = performance.now(); if (still()) return; draw(0); frame = requestAnimationFrame(tick); }
+
   var pics = $$('.st-pic', stage), says = $$('.st-say', stage), steps = $$('[data-st]'), bar = $('.st-steps'), pause = $('.st-pause'), at = 0, timer = 0, left = 0, since = 0;
-  var hold = { off: still(), hover: false, focus: false, away: false, typing: false };
+  var hold = { off: still(), hover: false, focus: false, away: false, typing: false, splash: root.getAttribute('data-splash') === 'on' }, want = false;
   function free() { for (var k in hold) if (hold[k]) return false; return !document.hidden && !$('dialog[open]') && !document.body.classList.contains('touring'); }
   function run() { clearTimeout(timer); if (since) { left -= Date.now() - since; since = 0; } var go = free(); bar.style.setProperty('--run', go ? 'running' : 'paused'); if (go) { since = Date.now(); timer = setTimeout(function () { since = 0; if (free()) show((at + 1) % pics.length); else { left = 600; run(); } }, Math.max(300, left)); } }
   function show(i, byHand) {
-    line.classList.toggle('draw', i === 0); if (i !== 0 && typeof hush === 'function') hush(); if (i !== at) { at = i; stage.setAttribute('data-s', i); bend(i); }
+    if (i !== 0) { settle(); hush(); } if (i !== at) { at = i; stage.setAttribute('data-s', i); if (i || still()) bend(i); else { cancelAnimationFrame(raf); cur = pts[0].slice(); line.setAttribute('d', shapes[0]); } } if (i === 0) { hush(); play(); if (want) sound(); }
     [pics, says].forEach(function (g) { g.forEach(function (x, k) { x.classList.toggle('on', k === i); if (k === i) x.removeAttribute('inert'); else x.setAttribute('inert', ''); }); });
     $$('.s-frame', stage).forEach(function (f) { f.setAttribute('tabindex', i === 2 ? '0' : '-1'); });
     steps.forEach(function (b, k) { b.classList.toggle('past', k < i); if (k === i) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
@@ -41,7 +84,7 @@
   var set = function (k, v) { if (hold[k] === v) return; hold[k] = v; run(); };
   steps.forEach(function (b, i) { b.addEventListener('click', function () { show(i, true); }); });
   var label = function () { pause.setAttribute('aria-pressed', String(hold.off)); pause.setAttribute('aria-label', hold.off ? 'Play the story' : 'Pause the story'); };
-  pause.addEventListener('click', function () { set('off', !hold.off); label(); });
+  pause.addEventListener('click', function () { set('off', !hold.off); label(); if (hold.off) quiet(); });
   if (matchMedia('(hover: hover)').matches) { stage.addEventListener('mouseenter', function () { set('hover', true); }); stage.addEventListener('mouseleave', function () { set('hover', false); }); }
   hero.addEventListener('focusin', function (e) { set('focus', e.target.matches(':focus-visible') && !e.target.closest('.st-steps')); }); hero.addEventListener('focusout', function () { set('focus', false); });
   document.addEventListener('visibilitychange', run);
@@ -49,21 +92,31 @@
   stage.addEventListener('touchend', function (e) { if (x0 === null) return; var dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null; if (Math.abs(dx) > 50 && Math.abs(dx) > 1.6 * Math.abs(dy)) show((at + (dx < 0 ? 1 : pics.length - 1)) % pics.length, true); }, { passive: true });
   stage.addEventListener('keydown', function (e) { var f = e.target.closest('.s-frame'); if (f && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); f.dispatchEvent(new MouseEvent('click', { bubbles: true })); } });
   label(); show(0);
+  if (hold.splash) new MutationObserver(function (m, o) { if (root.getAttribute('data-splash') !== 'on') { o.disconnect(); s0 = performance.now(); set('splash', false); } }).observe(root, { attributes: true, attributeFilter: ['data-splash'] });
 
-  /* the heartbeat can be heard, but only when someone asks: red beats, two dead beeps, then eight new hearts */
-  var hear = $('.st-hear'), snd = null;
-  function hush() { if (!hear || !snd) return; clearTimeout(snd.end); try { snd.ac.close(); } catch (e) {} snd = null; hear.setAttribute('aria-pressed', 'false'); $('span', hear).textContent = 'Hear the heartbeat'; }
+  /* the sound is made here, not downloaded, so every beep sits exactly on its peak. It plays only when someone asks */
+  var hear;
+  function face() { if (!hear) return; hear.setAttribute('aria-pressed', String(want)); hear.setAttribute('aria-label', want ? 'Turn off the heartbeat sound' : 'Turn on the heartbeat sound'); }
+  function hush() { if (!snd) return; var a = snd.ac, t = now(); snd = null; s0 = performance.now() - t * 1000; try { a.close(); } catch (e) {} }
+  function quiet() { want = false; hush(); face(); }
   function sound() {
     var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-    var ac = new AC(), out = ac.createGain(), L = line.getTotalLength(), n = 700, ys = [], i, t0 = ac.currentTime + .05; out.gain.value = .5; out.connect(ac.destination); if (ac.resume) ac.resume();
-    var beep = function (at, len, hz, vol) { var o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = hz; g.gain.setValueAtTime(0, t0 + at); g.gain.linearRampToValueAtTime(vol, t0 + at + .012); g.gain.setValueAtTime(vol, t0 + at + len - .03); g.gain.linearRampToValueAtTime(0, t0 + at + len); o.connect(g); g.connect(out); o.start(t0 + at); o.stop(t0 + at + len + .02); };
-    for (i = 0; i <= n; i++) ys.push(line.getPointAtLength(L * i / n).y);
-    for (i = 2; i < n - 1; i++) if (ys[i] < 487 && ys[i] < ys[i - 1] && ys[i] <= ys[i + 1]) { beep(i / n * 3.2, .11, 880, .3); i += 6; }
-    beep(3.25, .5, 392, .22); beep(3.95, .5, 392, .22);
-    for (i = 0; i < 8; i++) beep(4.8 + i * .55, .1, 700 + i * 45, .22);
-    snd = { ac: ac, end: setTimeout(hush, 9700) }; hear.setAttribute('aria-pressed', 'true'); $('span', hear).textContent = 'Stop the sound';
+    var ac = new AC(), t0 = ac.currentTime + .12, out = ac.createGain(), lim = ac.createDynamicsCompressor(), i; out.gain.value = .6; out.connect(lim); lim.connect(ac.destination); if (ac.resume) ac.resume();
+    var tone = function (at, len, hz, vol, inn, off, side) { var o = ac.createOscillator(), g = ac.createGain(), a = t0 + at; o.frequency.value = hz; g.gain.setValueAtTime(0, a); g.gain.linearRampToValueAtTime(vol, a + inn); g.gain.setValueAtTime(vol, Math.max(a + inn, a + len - off)); g.gain.linearRampToValueAtTime(0, a + len); o.connect(g); if (side && ac.createStereoPanner) { var p = ac.createStereoPanner(); p.pan.value = side; g.connect(p); p.connect(out); } else g.connect(out); o.start(a); o.stop(a + len + .02); return o; };
+    var beep = function (at, hz, vol, len, side) { tone(at, len || .11, hz, vol, .006, .03, side); tone(at, len || .11, hz * 2, vol * .12, .006, .03, side); };   /* a bedside monitor */
+    var thump = function (at, vol) { [[0, 1], [.27, .65]].forEach(function (b) { tone(at + b[0], .16, 95, vol * b[1], .012, .13).frequency.exponentialRampToValueAtTime(48, t0 + at + b[0] + .14); }); };                 /* lub, dub */
+    E.r.forEach(function (x) { beep(when(x), 960, .3); thump(when(x), .4); });                                          /* healthy: one clear beep on every tall peak */
+    E.f.forEach(function (c) { beep(when(c[0]), 560 + 400 * c[1], .05 + .19 * c[1], .06); });                            /* flutter: quick and uneven, then weaker, lower and slower */
+    tone(T2, T3 - T2 + 1.1, 480, .2, .03, 1.2); tone(T2, T3 - T2 + 1.1, 960, .035, .03, 1.2);                            /* flat: one long, unbroken tone */
+    [220, 277.2, 329.6, 440, 554.4].forEach(function (hz, n) { tone(T3 + n * .3, 8.6 - n * .3, hz, .05, 1.8, 4, (n - 2) * .3); tone(T3 + n * .3, 8.6 - n * .3, hz * 1.003, .035, 1.8, 4, (2 - n) * .3); });  /* the light: a soft chord that opens */
+    [880, 1108.7, 1318.5, 1760, 1318.5, 1760, 2217.5].forEach(function (hz, n) { tone(T3 + .5 + n * .33, 1.3, hz, .028, .02, 1.25, n % 2 ? .4 : -.4); });
+    for (i = 0; i < 8; i++) beep(T4 + i * GAP + (first(i) - 1120) / 600 * GROW, 960, .24, .11, (i - 3.5) * .16);          /* eight hearts begin, one after another */
+    for (i = 0; i < 5; i++) { beep(T5 + i * BEAT, 960, .3); thump(T5 + i * BEAT, .45); }                                  /* and then beat together */
+    snd = { ac: ac, t0: t0 };
   }
-  if (hear) { stage.appendChild(hear); hear.addEventListener('click', function () { if (snd) { hush(); return; } var on = $('.st-pic.on', stage); on.classList.remove('on'); line.classList.remove('draw'); void stage.offsetWidth; show(0); sound(); }); document.addEventListener('visibilitychange', function () { if (document.hidden) hush(); }); }
+  (function seat(n) { var side = $('#mft'); hear = $('.st-hear'); if (!hear) return; if (!side) { if (n < 60) setTimeout(function () { seat(n + 1); }, 120); return; } var spot = function () { if (narrow.matches) stage.appendChild(hear); else side.insertBefore(hear, $('#mft-list', side)); }; spot(); narrow.addEventListener('change', spot); hear.hidden = !!hold.away; face();
+    hear.addEventListener('click', function () { if (want) { quiet(); return; } want = true; face(); if (hold.off && !still()) { set('off', false); label(); } if (still()) { bend(0); show(0); } else show(0); }); })(0);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) quiet(); });
 
   /* scenes further down arrive when you reach them and leave when you pass */
   var seen = 'IntersectionObserver' in window, scenes = $$('.st-moment .st-pic');
@@ -71,7 +124,7 @@
   else {
     var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting || !narrow.matches) $('.st-pic', e.target).classList.toggle('on', e.isIntersecting); }); }, { rootMargin: narrow.matches ? '0px 0px -12% 0px' : '-22% 0px -22% 0px' });
     $$('.st-moment').forEach(function (m) { io.observe(m); });
-    new IntersectionObserver(function (es) { set('away', !es[es.length - 1].isIntersecting); }, { threshold: .15 }).observe(stage);
+    new IntersectionObserver(function (es) { var gone = !es[es.length - 1].isIntersecting; set('away', gone); if (hear) hear.hidden = gone; if (gone) quiet(); }, { threshold: .15 }).observe(stage);
   }
 
   /* the thread draws itself down the page */

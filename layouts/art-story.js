@@ -11,11 +11,20 @@ const take = (s, a, b) => { const i = s.indexOf(a), j = s.indexOf(b, i); if (i <
 const n1 = x => +x.toFixed(1);
 const beat = a => { const p = (...v) => v.map(x => n1(x * a)).join(' '); return `h${n1(.3 * a)}c${p(.08, 0, .1, -.16, .2, -.16)}s${p(.12, .16, .2, .16)}h${n1(.14 * a)}l${p(.05, .13)}l${p(.11, -1.63)}l${p(.12, 1.86)}l${p(.08, -.36)}h${n1(.2 * a)}c${p(.14, 0, .18, -.34, .36, -.34)}s${p(.2, .34, .34, .34)}h${n1(.25 * a)}`; };
 exports.beat = beat;
+/* the whole life of the line: healthy beats, then a flutter that weakens and slows, then flat. Peaks are noted so each beep lands on one */
+const life = (x0, n, a, gap, flat) => {
+  let d = 'M' + n1(x0) + ' 520', x = x0; const r = [], f = [], wob = [.8, .55, 1.1, .9, .5, .74, 1.15, .42, .95, .66, .36, 1, .7], wid = [1, 1.5, .8, 1.25, .9, 1.7, 1.05, .75, 1.4, 1, 1.6];
+  for (let i = 0; i < n; i++) { r.push(n1(x + a)); d += beat(a) + 'h' + gap; x += 2.35 * a + gap; }
+  const x1 = x, span = flat - x1; let up = -1, i = 0;
+  while (flat - x > 9) { const p = (x - x1) / span, w = Math.min(flat - x, (6.5 + 13 * p * p) * wid[i % 11]), h = a * (up < 0 ? 1.2 : .78) * Math.pow(1 - p, 1.1) * wob[i % 13] + 1; d += 'q' + n1(w / 2) + ' ' + n1(up * 2 * h) + ' ' + n1(w) + ' 0'; if (up < 0) f.push([n1(x + w / 2), n1(1 - p)]); x += w; up = -up; i++; }
+  return { d: d + 'H1120', x: [n1(x0), n1(x1), n1(flat), 1120], r, f };
+};
+const LIFE = { big: life(-6, 5, 36, 40, 876), small: life(-110, 5, 56, 36, 965) };
 const eight = () => `<defs><pattern id="st-mm" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M10 0H0v10" fill="none" stroke="#E58A90" stroke-width=".7"/></pattern><pattern id="st-cm" width="50" height="50" patternUnits="userSpaceOnUse"><rect width="50" height="50" fill="url(#st-mm)"/><path d="M50 0H0v50" fill="none" stroke="#D9646C" stroke-width="1.5"/></pattern><linearGradient id="st-fade"><stop offset="0" stop-color="#000"/><stop offset=".45" stop-color="#fff"/></linearGradient><mask id="st-side"><rect x="560" width="1080" height="620" fill="url(#st-fade)"/></mask><linearGradient id="st-ecg" gradientUnits="userSpaceOnUse" x1="0" x2="1600" y1="0" y2="0"><stop class="live" offset=".597"/><stop class="gone" offset=".602"/></linearGradient></defs><rect class="s-paper" x="560" width="1080" height="620" fill="url(#st-cm)" mask="url(#st-side)"/>` +
   Array.from({ length: 8 }, (_, i) => {
     const y = 66 + i * 68, d = `M1120 520C1190 520 1170 ${y} 1236 ${y}h${2 + (i * 29) % 46}` + beat(33).repeat(5) + 'H1720';
     return `<path class="s-eight" pathLength="1" style="--k:${i}" d="${d}"/><path class="s-live" pathLength="1" style="--k:${i}" d="${d}"/>`;
-  }).join('') + '<circle class="s-node" cx="1120" cy="520" r="11"/>';
+  }).join('') + '<defs><radialGradient id="st-glow"><stop offset="0" stop-color="#FFF6DC"/><stop offset=".28" stop-color="#F9CF6B" stop-opacity=".85"/><stop offset="1" stop-color="#F6B02C" stop-opacity="0"/></radialGradient></defs><circle class="s-node" cx="1120" cy="520" r="11"/><g class="s-soul" display="none"></g>';
 
 const homes = () => {
   const names = ['Heart', 'Left lung', 'Right lung', 'Liver', 'Left kidney', 'Right kidney', 'Pancreas', 'Intestine'];
@@ -64,7 +73,7 @@ const table = id => {
 
 /* ---------- the one line, as it is drawn in each theme ---------- */
 const lines = [
-  'M-20 520h18' + (beat(32) + 'h42').repeat(5) + 'H575' + beat(80) + beat(52) + beat(30) + 'H1120',
+  LIFE.big.d,
   'M-20 575H830V90H900V50H970V90H1530V575H1640',
   'M-20 24H905L825 102H985L905 24H1030V352V24H1155L1075 102H1235L1155 24H1280V352V24H1405L1325 102H1485L1405 24H1640',
   'M-20 594C300 594 620 580 860 560C1040 548 1340 542 1640 572',
@@ -86,13 +95,13 @@ exports.hero = H => `<!-- Hero: our story. The line changes shape, the theme arr
 <div class="st-stage" data-s="0">
   <svg class="st-art" viewBox="0 0 1600 620" preserveAspectRatio="xMaxYMax slice">
     ${A.map((f, i) => `<g class="st-pic p-${T[i][0]}${i ? '' : ' on'}"${i === 2 ? '' : ' aria-hidden="true"'}>${f()}</g>`).join('\n    ')}
-    <path class="st-line" d="${lines[0]}" data-shapes="${lines.join('|')}" data-small="${'M740 520' + beat(62) + beat(36) + 'H1120'}" pathLength="1" aria-hidden="true"/>
+    <path class="st-line" d="${lines[0]}" data-shapes="${lines.join('|')}" data-small="${LIFE.small.d}" data-still="${life(748, 1, 50, 6, 1010).d}" data-ecg='${JSON.stringify({ big: { x: LIFE.big.x, r: LIFE.big.r, f: LIFE.big.f }, small: { x: LIFE.small.x, r: LIFE.small.r, f: LIFE.small.f } })}' pathLength="1" aria-hidden="true"/>
   </svg>
   <div class="wrap st-copy">${T.map((t, i) => `
     <div class="st-say${i ? '' : ' on'}"><p class="kicker">Multi Organ Hope and Advocacy Network · since 1997</p><${i ? 'h2' : 'h1'} class="st-h">${t[2]}</${i ? 'h2' : 'h1'}><p class="lx-lede">${t[3]}</p>${cta(t[4])}</div>`).join('')}
   </div>
 </div>
-<button type="button" class="st-hear" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.500h4L12 5v14l-5-4.500H3z" fill="currentColor"/><path d="M15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Hear the heartbeat</span></button>
+<button type="button" class="st-hear" aria-pressed="false" aria-label="Turn on the heartbeat sound" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.500h4L12 5v14l-5-4.500H3z" fill="currentColor"/><path class="w" d="M15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="q" d="M16 9.500l5 5M21 9.500l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Sound</span></button>
 <div class="wrap st-steps"><button type="button" class="st-pause" aria-pressed="false" aria-label="Pause the story"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="a" d="M7 5h4v14H7zM13 5h4v14h-4z" fill="currentColor"/><path class="b" d="M8 5l11 7-11 7z" fill="currentColor"/></svg></button>
   <ol>${T.map((t, i) => `<li><button type="button" data-st="${i}"${i ? '' : ' aria-current="true"'}><i></i><span>${t[1]}</span></button></li>`).join('')}</ol></div>
 <div class="wrap lx-under"><div class="lx-findbox">${H.find}</div>${H.actions}</div>
